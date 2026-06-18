@@ -1,0 +1,122 @@
+{% extends "predictor/base.html" %}
+{% block title %}Resultado — {{ prediccion.universidad_nombre }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+
+    <!-- Encabezado resultado -->
+    <div class="card mb-4">
+      <div class="card-body p-4 text-center">
+        <p class="text-muted mb-1">{{ prediccion.universidad_nombre }}</p>
+        <p class="text-muted small mb-3">
+          {{ prediccion.get_caracter_display|default:prediccion.caracter }} &middot;
+          {{ prediccion.origen }} &middot;
+          {{ prediccion.departamento|title }}
+        </p>
+        <div class="display-4 fw-bold text-{{ prediccion.color_bootstrap }} mb-1">
+          {{ prediccion.tasa_predicha }}%
+        </div>
+        <p class="lead mb-2">tasa de deserción predicha — Semestre {{ prediccion.semestre }}</p>
+        <span class="badge bg-{{ prediccion.color_bootstrap }} badge-riesgo">
+          Riesgo {{ prediccion.riesgo|upper }}
+        </span>
+
+        {% if prediccion.riesgo == 'alto' %}
+        <div class="alert alert-danger mt-3 mb-0 text-start">
+          <strong>Atención:</strong> La tasa supera el 20%. Se recomienda revisar las estrategias de retención estudiantil.
+        </div>
+        {% elif prediccion.riesgo == 'medio' %}
+        <div class="alert alert-warning mt-3 mb-0 text-start">
+          <strong>Precaución:</strong> La tasa se encuentra entre 10% y 20%. Monitorear de cerca los indicadores.
+        </div>
+        {% else %}
+        <div class="alert alert-success mt-3 mb-0 text-start">
+          <strong>Favorable:</strong> La tasa predicha es inferior al 10%.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Gráfico de tendencia -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0">Tendencia de los últimos 4 semestres + predicción</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="trendChart" height="100"></canvas>
+      </div>
+    </div>
+
+    <!-- Parámetros de entrada -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0">Parámetros utilizados</h6>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr><th class="ps-3" style="width:40%">Carácter</th><td>{{ prediccion.caracter }}</td></tr>
+            <tr><th class="ps-3">Origen</th><td>{{ prediccion.origen }}</td></tr>
+            <tr><th class="ps-3">Departamento</th><td>{{ prediccion.departamento|title }}</td></tr>
+            <tr><th class="ps-3">Municipio</th><td>{{ prediccion.municipio|title }}</td></tr>
+            <tr><th class="ps-3">Tasa sem. -4</th><td>{{ prediccion.lag4 }}%</td></tr>
+            <tr><th class="ps-3">Tasa sem. -3</th><td>{{ prediccion.lag3 }}%</td></tr>
+            <tr><th class="ps-3">Tasa sem. -2</th><td>{{ prediccion.lag2 }}%</td></tr>
+            <tr><th class="ps-3">Tasa sem. -1</th><td>{{ prediccion.lag1 }}%</td></tr>
+            <tr><th class="ps-3">Semestre predicho</th><td>Semestre {{ prediccion.semestre }}</td></tr>
+            <tr><th class="ps-3">Generado el</th><td>{{ prediccion.created_at|date:"d/m/Y H:i" }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'predictor:index' %}" class="btn btn-primary">Nueva predicción</a>
+      <a href="{% url 'predictor:historial' %}" class="btn btn-outline-secondary">Ver historial</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart_data|json_script:"chart-data" }}
+<script>
+  const raw = JSON.parse(document.getElementById('chart-data').textContent);
+
+  new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: {
+      labels: raw.labels,
+      datasets: [{
+        label: 'Tasa de deserción (%)',
+        data: raw.values,
+        backgroundColor: raw.colors,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.parsed.y.toFixed(2)}%`
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          suggestedMax: Math.max(...raw.values) * 1.25,
+          ticks: { callback: v => v + '%' },
+          grid: { color: '#e9ecef' }
+        },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "predictor/base.html" %}
+{% block title %}Nueva Predicción{% endblock %}
+{% block nav_index %}active{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="card mb-4">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Predecir tasa de deserción</h5>
+      </div>
+      <div class="card-body p-4">
+
+        <p class="text-muted mb-4">
+          Ingresa los datos de la institución y las tasas de deserción de los últimos cuatro semestres.
+          El modelo predice la tasa para el semestre seleccionado.
+        </p>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <h6 class="text-uppercase text-muted fw-bold mb-3" style="font-size:.75rem;letter-spacing:.08em">
+            Datos de la institución
+          </h6>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.universidad_nombre.label }}</label>
+            {{ form.universidad_nombre }}
+            {% if form.universidad_nombre.errors %}
+              <div class="text-danger small mt-1">{{ form.universidad_nombre.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">{{ form.caracter.label }}</label>
+              {{ form.caracter }}
+              {% if form.caracter.errors %}
+                <div class="text-danger small mt-1">{{ form.caracter.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">{{ form.origen.label }}</label>
+              {{ form.origen }}
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">{{ form.departamento.label }}</label>
+              {{ form.departamento }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">{{ form.municipio.label }}</label>
+              {{ form.municipio }}
+            </div>
+          </div>
+
+          <h6 class="text-uppercase text-muted fw-bold mb-3" style="font-size:.75rem;letter-spacing:.08em">
+            Historial de tasas de deserción (%)
+          </h6>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3">
+              <label class="form-label fw-semibold">{{ form.lag4.label }}</label>
+              {{ form.lag4 }}
+              {% if form.lag4.errors %}<div class="text-danger small mt-1">{{ form.lag4.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label fw-semibold">{{ form.lag3.label }}</label>
+              {{ form.lag3 }}
+              {% if form.lag3.errors %}<div class="text-danger small mt-1">{{ form.lag3.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label fw-semibold">{{ form.lag2.label }}</label>
+              {{ form.lag2 }}
+              {% if form.lag2.errors %}<div class="text-danger small mt-1">{{ form.lag2.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label fw-semibold">{{ form.lag1.label }}</label>
+              {{ form.lag1 }}
+              {% if form.lag1.errors %}<div class="text-danger small mt-1">{{ form.lag1.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">{{ form.semestre.label }}</label>
+            {{ form.semestre }}
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary btn-lg">Predecir tasa de deserción</button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <div class="card border-0 bg-light">
+      <div class="card-body p-3">
+        <p class="small text-muted mb-1"><strong>¿Qué significa cada campo?</strong></p>
+        <ul class="small text-muted mb-0">
+          <li><strong>Lag 1–4:</strong> Porcentaje de estudiantes que abandonaron en cada semestre previo (ej: <code>8.5</code> = 8.5%)</li>
+          <li><strong>Semestre a predecir:</strong> Semestre 1 (primer semestre del año) o Semestre 2 (segundo semestre)</li>
+          <li>El modelo fue entrenado con datos del MEN (1998–2024) sobre 277 instituciones colombianas.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

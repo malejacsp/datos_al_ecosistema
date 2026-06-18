@@ -1,0 +1,62 @@
+{% extends "predictor/base.html" %}
+{% block title %}Historial de predicciones{% endblock %}
+{% block nav_historial %}active{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0">Últimas 20 predicciones</h5>
+      <a href="{% url 'predictor:index' %}" class="btn btn-primary btn-sm">+ Nueva predicción</a>
+    </div>
+
+    {% if predicciones %}
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Institución</th>
+              <th>Depto.</th>
+              <th>Semestre</th>
+              <th>Lag 1</th>
+              <th>Tasa predicha</th>
+              <th>Riesgo</th>
+              <th>Fecha</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in predicciones %}
+            <tr>
+              <td class="ps-3 fw-semibold">{{ p.universidad_nombre }}</td>
+              <td class="text-muted small">{{ p.departamento|title }}</td>
+              <td class="text-center">{{ p.semestre }}</td>
+              <td class="text-center">{{ p.lag1 }}%</td>
+              <td class="fw-bold text-{{ p.color_bootstrap }}">{{ p.tasa_predicha }}%</td>
+              <td>
+                <span class="badge bg-{{ p.color_bootstrap }}">{{ p.riesgo|upper }}</span>
+              </td>
+              <td class="text-muted small">{{ p.created_at|date:"d/m/Y H:i" }}</td>
+              <td>
+                <a href="{% url 'predictor:resultado' pk=p.pk %}" class="btn btn-sm btn-outline-secondary">Ver</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="card-body text-center py-5 text-muted">
+        <p class="mb-3">No hay predicciones registradas todavía.</p>
+        <a href="{% url 'predictor:index' %}" class="btn btn-primary">Hacer la primera predicción</a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

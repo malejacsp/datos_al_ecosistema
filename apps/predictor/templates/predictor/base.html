@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Predictor de Deserción Universitaria{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; }
+    .navbar-brand { font-weight: 700; letter-spacing: -0.3px; }
+    .card { border: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .badge-riesgo { font-size: 1rem; padding: .5em .9em; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'predictor:index' %}">🎓 Predictor de Deserción</a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link {% block nav_index %}{% endblock %}" href="{% url 'predictor:index' %}">Nueva predicción</a>
+        <a class="nav-link {% block nav_historial %}{% endblock %}" href="{% url 'predictor:historial' %}">Historial</a>
+        <a class="nav-link" href="/admin/">Admin</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container pb-5">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
