@@ -1,0 +1,21 @@
+# Nunca meter secretos ni basura a la imagen Docker.
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Datos crudos pesados y artefactos no necesarios en runtime.
+data/raw/
+*.pkl
+*.joblib
+
+# Docs y desarrollo.
+*.md
+reports/
+.vscode/
+.idea/

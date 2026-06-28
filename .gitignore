@@ -44,3 +44,12 @@ media/
 # OS
 .DS_Store
 Thumbs.db
+
+# Datos pesados — NO versionar (hallazgo H1). Usar descarga externa / Git LFS + checksum.
+MEN_MATRICULA_ESTADISTICA_ES_*.csv
+*.csv.gz
+data/raw/
+
+# Artefactos de modelo binarios: el .json nativo (liviano) SI se versiona; los pickles NO.
+*.pkl
+*.joblib
