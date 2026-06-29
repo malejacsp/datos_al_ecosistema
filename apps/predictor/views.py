@@ -16,11 +16,6 @@ from .services_ranking import BADGE_NIVEL, COLOR_NIVEL, RankingService
 _RISK_HEX = {'bajo': '#198754', 'medio': '#fd7e14', 'alto': '#dc3545'}
 
 
-def _truncar(texto, n=34):
-    texto = str(texto)
-    return texto if len(texto) <= n else texto[:n - 1] + '…'
-
-
 class IndexView(View):
     template_name = 'predictor/index.html'
 
@@ -123,21 +118,24 @@ class RankingView(View):
             'se': r['se_tasa'],
         } for _, r in df_full.iterrows()]
 
-        nombres_top = top['nombre_ies'].tolist()
-        top_chart = {
-            'labels': [_truncar(n, 34) for n in nombres_top],  # etiquetas del eje
-            'full': nombres_top,                               # nombre completo (tooltip)
-            'codigos': top['IES'].astype(str).tolist(),
-            'values': [round(float(v), 2) for v in top['pred_t1'].tolist()],
-            'colors': [COLOR_NIVEL.get(n, '#6c757d') for n in top['nivel_riesgo'].tolist()],
-        }
+        # Top-20 como lista (bar-list HTML): el nombre se trunca con CSS (ellipsis desde
+        # el inicio) en vez de recortarse por el centro como hacia el eje de Chart.js.
+        max_t = float(top['pred_t1'].max()) if len(top) else 1.0
+        top_items = [{
+            'pos': i + 1,
+            'nombre': r['nombre_ies'],
+            'codigo': str(r['IES']),
+            'tasa': round(float(r['pred_t1']), 1),
+            'pct': round(float(r['pred_t1']) / max_t * 100, 1) if max_t else 0,
+            'color': COLOR_NIVEL.get(r['nivel_riesgo'], '#6c757d'),
+        } for i, (_, r) in enumerate(top.iterrows())]
 
         return render(request, self.template_name, {
             'kpis': kpis,
             'tabla': tabla,
             'opciones': service.opciones(),
             'filtros': {'departamento': f_dep, 'caracter': f_car, 'nivel': f_niv},
-            'top_chart': top_chart,
+            'top_items': top_items,
             'mapa_data': service.datos_mapa(df_activo),
             'umbral_medio': RIESGO_UMBRAL_MEDIO,
             'umbral_alto': RIESGO_UMBRAL_ALTO,

@@ -36,9 +36,9 @@ class RankingViewTest(SimpleTestCase):
         # IDEAS (cod 2824, 24 matriculados, 100%) no debe estar en el Top-20 por defecto;
         # con el toggle si reaparece en el computo.
         r = self.client.get(reverse("predictor:ranking"))
-        assert "2824" not in r.context["top_chart"]["codigos"]
+        assert "2824" not in [it["codigo"] for it in r.context["top_items"]]
         r2 = self.client.get(reverse("predictor:ranking"), {"incluir_baja": "1"})
-        assert "2824" in r2.context["top_chart"]["codigos"]
+        assert "2824" in [it["codigo"] for it in r2.context["top_items"]]
 
     def test_filtro_por_departamento(self):
         r = self.client.get(reverse("predictor:ranking"), {"departamento": "bogota d c"})
