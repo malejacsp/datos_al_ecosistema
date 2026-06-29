@@ -31,6 +31,18 @@
   </div>
 {% else %}
 
+<!-- ===== Recursos públicos en riesgo (impacto presupuestal) ===== -->
+<div class="alert alert-light border d-flex align-items-center gap-3 mb-4">
+  <span class="display-5 mb-0">💰</span>
+  <div>
+    <div class="h4 fw-bold mb-0">{{ kpis.recursos_riesgo_texto }} en recursos públicos en riesgo</div>
+    <div class="text-muted small">
+      {{ kpis.estudiantes_retenibles }} estudiantes retenibles × ${{ valor_estudiante }} (costo de
+      referencia por estudiante-año). Estimación para <strong>priorizar la inversión</strong>; supuesto declarado.
+    </div>
+  </div>
+</div>
+
 <!-- ===== KPIs ===== -->
 <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
   <div class="col">

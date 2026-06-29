@@ -9,9 +9,19 @@ import numpy as np
 import pandas as pd
 from django.conf import settings
 
-from .constants import MIN_MATRICULADOS_CONFIABLE
+from .constants import MIN_MATRICULADOS_CONFIABLE, VALOR_ESTUDIANTE_COP
 
 NIVELES = ["Alto", "Medio", "Bajo"]
+
+
+def formato_cop(n):
+    """Formatea un valor en COP legible (mil millones / millones)."""
+    n = float(n)
+    if n >= 1_000_000_000:
+        return f"${n / 1_000_000_000:.1f} mil millones".replace(".", ",")
+    if n >= 1_000_000:
+        return f"${n / 1_000_000:,.0f} millones"
+    return f"${n:,.0f}"
 # Colores por nivel (coherentes con la app: alto=rojo, medio=naranja, bajo=verde).
 COLOR_NIVEL = {"Alto": "#dc3545", "Medio": "#fd7e14", "Bajo": "#198754"}
 # Clase de badge Bootstrap por nivel.
@@ -71,12 +81,16 @@ class RankingService:
         if df is None:
             df = self.df
         n = len(df)
+        retenibles = int(df["aporte_retenibles"].sum()) if n else 0
+        recursos = retenibles * VALOR_ESTUDIANTE_COP
         return {
             "total_ies": int(n),
             "riesgo_alto": int((df["nivel_riesgo"] == "Alto").sum()) if n else 0,
             "en_aumento": int(df["en_aumento"].sum()) if n else 0,
             "tasa_promedio": round(float(df["pred_t1"].mean()), 1) if n else 0.0,
-            "estudiantes_retenibles": int(df["aporte_retenibles"].sum()) if n else 0,
+            "estudiantes_retenibles": retenibles,
+            "recursos_riesgo_cop": recursos,
+            "recursos_riesgo_texto": formato_cop(recursos),
         }
 
     def top(self, n=20, df=None):

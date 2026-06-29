@@ -54,3 +54,9 @@ RIESGO_UMBRAL_ALTO = 20.0    # 10% <= tasa < 20% -> medio ; tasa >= 20% -> alto
 # Por debajo de este umbral la tasa es ruido (muestra pequena) y no encabeza el TOP,
 # pero la IES sigue VISIBLE y marcada (no se oculta). Ver DQ-TARGET / PR-11.
 MIN_MATRICULADOS_CONFIABLE = 100
+
+# Costo de referencia por estudiante-año (COP) para traducir los "estudiantes
+# retenibles" a "recursos publicos en riesgo". Supuesto declarado y conservador,
+# del orden del costo anual de un cupo de educacion superior subsidiada en Colombia.
+# Configurable; sirve para priorizar inversion, no es una cifra contable exacta.
+VALOR_ESTUDIANTE_COP = 3_000_000

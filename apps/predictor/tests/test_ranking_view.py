@@ -40,6 +40,13 @@ class RankingViewTest(SimpleTestCase):
         r2 = self.client.get(reverse("predictor:ranking"), {"incluir_baja": "1"})
         assert "2824" in [it["codigo"] for it in r2.context["top_items"]]
 
+    def test_kpi_recursos_publicos_en_riesgo(self):
+        # estudiantes retenibles traducidos a pesos (costo de referencia por estudiante).
+        r = self.client.get(reverse("predictor:ranking"))
+        k = r.context["kpis"]
+        assert k["recursos_riesgo_cop"] == k["estudiantes_retenibles"] * 3_000_000
+        assert "recursos públicos en riesgo" in r.content.decode("utf-8", "ignore")
+
     def test_filtro_por_departamento(self):
         r = self.client.get(reverse("predictor:ranking"), {"departamento": "bogota d c"})
         assert r.status_code == 200

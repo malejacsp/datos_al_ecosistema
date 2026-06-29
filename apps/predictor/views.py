@@ -7,7 +7,8 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
-from .constants import MIN_MATRICULADOS_CONFIABLE, RIESGO_UMBRAL_ALTO, RIESGO_UMBRAL_MEDIO
+from .constants import (MIN_MATRICULADOS_CONFIABLE, RIESGO_UMBRAL_ALTO,
+                        RIESGO_UMBRAL_MEDIO, VALOR_ESTUDIANTE_COP)
 from .dto import PredictionInputDTO
 from .forms import PredictionForm
 from .models import Prediccion
@@ -144,6 +145,7 @@ class RankingView(View):
             'min_matriculados': MIN_MATRICULADOS_CONFIABLE,
             'incluir_baja': incluir_baja,
             'n_no_confiables': int((~df_full['confiable']).sum()),
+            'valor_estudiante': VALOR_ESTUDIANTE_COP,
         })
 
 
