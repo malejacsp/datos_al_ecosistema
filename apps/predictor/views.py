@@ -1,6 +1,7 @@
 import json
 
 from django.contrib import messages
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
@@ -135,4 +136,32 @@ class RankingView(View):
             'dep_chart': dep_chart,
             'umbral_medio': RIESGO_UMBRAL_MEDIO,
             'umbral_alto': RIESGO_UMBRAL_ALTO,
+        })
+
+
+class DetalleIESView(View):
+    """Detalle de una IES: serie histórica real + pronóstico t+1/t+2."""
+    template_name = 'predictor/detalle_ies.html'
+
+    def get(self, request, codigo):
+        try:
+            service = RankingService()
+        except FileNotFoundError:
+            raise Http404('Ranking no disponible')
+        d = service.serie_historica(codigo)
+        if d is None:
+            raise Http404('IES no encontrada')
+
+        n = len(d['periodos'])
+        labels = d['periodos'] + [d['periodo_t1'], d['periodo_t2']]
+        hist = d['tasas'] + [None, None]
+        # el pronóstico arranca en el último punto histórico para conectar la línea
+        pred = [None] * (n - 1) + [d['tasas'][-1], d['pred_t1'], d['pred_t2']]
+        chart = {'labels': labels, 'hist': hist, 'pred': pred,
+                 'color': COLOR_NIVEL.get(d['nivel'], '#6c757d')}
+
+        return render(request, self.template_name, {
+            'd': d,
+            'badge': BADGE_NIVEL.get(d['nivel'], 'secondary'),
+            'chart': chart,
         })

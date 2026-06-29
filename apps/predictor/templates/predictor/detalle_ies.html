@@ -1,0 +1,94 @@
+{% extends "predictor/base.html" %}
+{% block title %}{{ d.nombre }} — Detalle IES{% endblock %}
+{% block nav_ranking %}active{% endblock %}
+
+{% block content %}
+
+<a href="{% url 'predictor:ranking' %}" class="btn btn-link btn-sm text-muted px-0 mb-2">← Volver al ranking</a>
+
+<!-- Encabezado -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h4 class="mb-1">{{ d.nombre }}</h4>
+        <p class="text-muted mb-0">
+          {{ d.departamento|title }} · {{ d.municipio|title }} · {{ d.caracter }}
+          <span class="text-muted">· cód. {{ d.codigo }}</span>
+        </p>
+      </div>
+      <span class="badge bg-{{ badge }} badge-riesgo">Riesgo {{ d.nivel|upper }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+  <div class="col">
+    <div class="card h-100 text-center"><div class="card-body py-3">
+      <div class="h3 fw-bold mb-0">{{ d.tasa_ultima }}%</div>
+      <div class="text-muted small text-uppercase">Última observada</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center"><div class="card-body py-3">
+      <div class="h3 fw-bold mb-0">{{ d.pred_t1 }}%</div>
+      <div class="small {% if d.tendencia > 0 %}text-danger{% else %}text-success{% endif %}">
+        {% if d.tendencia > 0 %}▲{% else %}▼{% endif %} {{ d.tendencia }} pp
+      </div>
+      <div class="text-muted small text-uppercase">Pronóstico t+1 ({{ d.periodo_t1 }})</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center"><div class="card-body py-3">
+      <div class="h3 fw-bold mb-0">{{ d.pred_t2 }}%</div>
+      <div class="text-muted small text-uppercase">Pronóstico t+2 ({{ d.periodo_t2 }})</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center border-top border-{{ badge }} border-3"><div class="card-body py-3">
+      <div class="h3 fw-bold mb-0 text-{{ badge }}">{{ d.nivel }}</div>
+      <div class="text-muted small text-uppercase">Nivel de riesgo</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- Gráfico -->
+<div class="card">
+  <div class="card-header"><h6 class="mb-0">Serie histórica de deserción y pronóstico</h6></div>
+  <div class="card-body"><canvas id="serieChart" height="110"></canvas></div>
+</div>
+
+<p class="text-muted small mt-3">
+  ⚠️ <strong>Uso responsable.</strong> La línea continua es el histórico real (SNIES/MEN);
+  la línea punteada es el pronóstico del modelo (t+1 directo, t+2 recursivo). El modelo es más
+  confiable en universidades que en instituciones técnicas profesionales.
+</p>
+
+{% endblock %}
+
+{% block extra_js %}
+{{ chart|json_script:"serie-data" }}
+<script>
+  const s = JSON.parse(document.getElementById('serie-data').textContent);
+  new Chart(document.getElementById('serieChart'), {
+    type: 'line',
+    data: {
+      labels: s.labels,
+      datasets: [
+        { label: 'Histórico (real)', data: s.hist, borderColor: '#1f77b4',
+          backgroundColor: 'rgba(31,119,180,.08)', tension: .2, pointRadius: 2, spanGaps: false, fill: true },
+        { label: 'Pronóstico', data: s.pred, borderColor: s.color, borderDash: [6, 4],
+          tension: .2, pointRadius: 4, spanGaps: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' },
+                 tooltip: { callbacks: { label: ctx => ctx.parsed.y == null ? '' : ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%` } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } },
+                x: { ticks: { maxTicksLimit: 16, autoSkip: true } } }
+    }
+  });
+</script>
+{% endblock %}

@@ -144,7 +144,9 @@
         <tr>
           <td class="text-muted">{{ forloop.counter }}</td>
           <td>
-            <div class="fw-semibold">{{ f.nombre }}</div>
+            <div class="fw-semibold">
+              <a href="{% url 'predictor:detalle_ies' f.ies %}" class="text-decoration-none">{{ f.nombre }}</a>
+            </div>
             <div class="text-muted small">cód. {{ f.ies }}</div>
           </td>
           <td>{{ f.departamento|title }}</td>

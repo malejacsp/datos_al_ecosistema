@@ -15,6 +15,13 @@ COLOR_NIVEL = {"Alto": "#dc3545", "Medio": "#fd7e14", "Bajo": "#198754"}
 BADGE_NIVEL = {"Alto": "danger", "Medio": "warning", "Bajo": "success"}
 
 
+def siguiente_periodo(periodo):
+    """'2024-1' -> '2024-2' ; '2024-2' -> '2025-1' (semestres alternan)."""
+    anio, sem = str(periodo).split("-")
+    anio, sem = int(anio), int(sem)
+    return f"{anio}-2" if sem == 1 else f"{anio + 1}-1"
+
+
 class RankingService:
     """Lee el CSV del ranking y expone filtros, KPIs y agregados."""
 
@@ -86,4 +93,41 @@ class RankingService:
             "departamentos": sorted(self.df["DEPARTAMENTO"].dropna().unique().tolist()),
             "caracteres": sorted(self.df["CARACTER"].dropna().unique().tolist()),
             "niveles": NIVELES,
+        }
+
+    def serie_historica(self, codigo, raw_path=None):
+        """Serie histórica real de una IES + su pronóstico t+1/t+2.
+
+        Devuelve un dict (o None si la IES no está). Las tasas se acotan a [0, 100].
+        """
+        codigo = str(codigo)
+        fila = self.df[self.df["IES"] == codigo]
+        if fila.empty:
+            return None
+        f = fila.iloc[0]
+
+        if raw_path is None:
+            raw_path = Path(settings.BASE_DIR) / "data" / "df_forecast_raw.csv"
+        raw = pd.read_csv(raw_path, dtype={"IES": str})
+        g = raw[raw["IES"] == codigo].sort_values("periodo")
+        if g.empty:
+            return None
+        periodos = g["periodo"].astype(str).tolist()
+        tasas = [round(float(min(max(t, 0), 100)), 2) for t in g["tasa"].tolist()]
+
+        return {
+            "codigo": codigo,
+            "nombre": f["nombre_ies"],
+            "departamento": f["DEPARTAMENTO"],
+            "municipio": f["MUNICIPIO"],
+            "caracter": f["CARACTER"],
+            "nivel": f["nivel_riesgo"],
+            "tasa_ultima": float(f["tasa_ultima"]),
+            "pred_t1": float(f["pred_t1"]),
+            "pred_t2": float(f["pred_t2"]),
+            "tendencia": float(f["tendencia"]),
+            "periodos": periodos,
+            "tasas": tasas,
+            "periodo_t1": siguiente_periodo(periodos[-1]),
+            "periodo_t2": siguiente_periodo(siguiente_periodo(periodos[-1])),
         }
