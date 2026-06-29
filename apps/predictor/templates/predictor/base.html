@@ -17,11 +17,17 @@
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
     <div class="container">
       <a class="navbar-brand" href="{% url 'predictor:index' %}">🎓 Predictor de Deserción</a>
-      <div class="navbar-nav ms-auto">
-        <a class="nav-link {% block nav_index %}{% endblock %}" href="{% url 'predictor:index' %}">Nueva predicción</a>
-        <a class="nav-link {% block nav_ranking %}{% endblock %}" href="{% url 'predictor:ranking' %}">Priorización</a>
-        <a class="nav-link {% block nav_historial %}{% endblock %}" href="{% url 'predictor:historial' %}">Historial</a>
-        <a class="nav-link" href="/admin/">Admin</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu"
+              aria-controls="navMenu" aria-expanded="false" aria-label="Abrir menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <div class="navbar-nav ms-auto">
+          <a class="nav-link {% block nav_index %}{% endblock %}" href="{% url 'predictor:index' %}">Nueva predicción</a>
+          <a class="nav-link {% block nav_ranking %}{% endblock %}" href="{% url 'predictor:ranking' %}">Priorización</a>
+          <a class="nav-link {% block nav_historial %}{% endblock %}" href="{% url 'predictor:historial' %}">Historial</a>
+          <a class="nav-link" href="/admin/">Admin</a>
+        </div>
       </div>
     </div>
   </nav>
