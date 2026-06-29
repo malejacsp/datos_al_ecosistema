@@ -95,6 +95,21 @@ class RankingService:
             "niveles": NIVELES,
         }
 
+    def datos_mapa(self, df=None):
+        """Dict {departamento -> {tasa, n_ies, n_alto}} para colorear el mapa.
+
+        La clave (departamento) coincide con 'dpto_key' del GeoJSON de departamentos.
+        """
+        agg = self.agregar_por_departamento(df)
+        return {
+            r["DEPARTAMENTO"]: {
+                "tasa": round(float(r["tasa_promedio"]), 1),
+                "n_ies": int(r["n_ies"]),
+                "n_alto": int(r["n_alto"]),
+            }
+            for _, r in agg.iterrows()
+        }
+
     def serie_historica(self, codigo, raw_path=None):
         """Serie histórica real de una IES + su pronóstico t+1/t+2.
 

@@ -2,6 +2,10 @@
 {% block title %}Priorización de IES — Observatorio de Deserción{% endblock %}
 {% block nav_ranking %}active{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-end flex-wrap mb-3">
@@ -108,18 +112,21 @@
   </div>
 </div>
 
-<!-- ===== Gráficos ===== -->
+<!-- ===== Mapa + Top-20 ===== -->
 <div class="row g-4 mb-4">
-  <div class="col-lg-6">
+  <div class="col-lg-7">
     <div class="card h-100">
-      <div class="card-header"><h6 class="mb-0">Top 20 IES de mayor riesgo (tasa predicha t+1)</h6></div>
-      <div class="card-body"><canvas id="topChart" height="420"></canvas></div>
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">🗺️ Riesgo por departamento (tasa promedio t+1)</h6>
+        <span class="text-muted small">Pasa el cursor para ver detalle · clic para filtrar</span>
+      </div>
+      <div class="card-body"><div id="mapaDepto" style="height: 460px; border-radius: 6px;"></div></div>
     </div>
   </div>
-  <div class="col-lg-6">
+  <div class="col-lg-5">
     <div class="card h-100">
-      <div class="card-header"><h6 class="mb-0">Tasa promedio predicha por departamento</h6></div>
-      <div class="card-body"><canvas id="depChart" height="420"></canvas></div>
+      <div class="card-header"><h6 class="mb-0">Top 20 IES de mayor riesgo (tasa predicha t+1)</h6></div>
+      <div class="card-body"><canvas id="topChart" height="460"></canvas></div>
     </div>
   </div>
 </div>
@@ -180,11 +187,17 @@
 {% block extra_js %}
 {% if not sin_datos %}
 {{ top_chart|json_script:"top-chart-data" }}
-{{ dep_chart|json_script:"dep-chart-data" }}
+{{ mapa_data|json_script:"mapa-data" }}
+{{ umbral_medio|json_script:"umbral-medio" }}
+{{ umbral_alto|json_script:"umbral-alto" }}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const topData = JSON.parse(document.getElementById('top-chart-data').textContent);
-  const depData = JSON.parse(document.getElementById('dep-chart-data').textContent);
+  const mapaData = JSON.parse(document.getElementById('mapa-data').textContent);
+  const uMed = JSON.parse(document.getElementById('umbral-medio').textContent);
+  const uAlto = JSON.parse(document.getElementById('umbral-alto').textContent);
 
+  // ----- Top-20 IES (Chart.js) -----
   new Chart(document.getElementById('topChart'), {
     type: 'bar',
     data: {
@@ -202,21 +215,38 @@
     }
   });
 
-  new Chart(document.getElementById('depChart'), {
-    type: 'bar',
-    data: {
-      labels: depData.labels,
-      datasets: [{ label: 'Tasa promedio t+1 (%)', data: depData.values,
-                   backgroundColor: '#fd7e14', borderRadius: 4 }]
-    },
-    options: {
-      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false },
-                 tooltip: { callbacks: {
-                   label: ctx => ` ${ctx.parsed.x.toFixed(1)}% · ${depData.n_ies[ctx.dataIndex]} IES · ${depData.n_alto[ctx.dataIndex]} en alto` } } },
-      scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
-    }
-  });
+  // ----- Mapa coroplético por departamento (Leaflet, sin tiles externos) -----
+  function colorTasa(t) {
+    if (t === null || t === undefined) return '#e9ecef';  // sin IES analizadas
+    if (t >= uAlto) return '#dc3545';                      // alto
+    if (t >= uMed) return '#fd7e14';                       // medio
+    return '#198754';                                      // bajo
+  }
+  const mapa = L.map('mapaDepto', { zoomControl: true, attributionControl: false, scrollWheelZoom: false });
+  fetch("{% url 'predictor:geojson_departamentos' %}")
+    .then(r => r.json())
+    .then(geo => {
+      const capa = L.geoJSON(geo, {
+        style: f => {
+          const d = mapaData[f.properties.dpto_key];
+          return { fillColor: colorTasa(d ? d.tasa : null), fillOpacity: .8, color: '#fff', weight: 1 };
+        },
+        onEachFeature: (f, lyr) => {
+          const d = mapaData[f.properties.dpto_key];
+          const nom = f.properties.NOMBRE_DPT;
+          lyr.bindTooltip(
+            d ? `<strong>${nom}</strong><br>Tasa promedio: ${d.tasa}%<br>${d.n_ies} IES · ${d.n_alto} en riesgo alto`
+              : `<strong>${nom}</strong><br><em>Sin IES analizadas</em>`,
+            { sticky: true });
+          lyr.on('mouseover', () => lyr.setStyle({ weight: 2.5, color: '#343a40' }));
+          lyr.on('mouseout', () => capa.resetStyle(lyr));
+          if (d) lyr.on('click', () => {
+            window.location = "{% url 'predictor:ranking' %}?departamento=" + encodeURIComponent(f.properties.dpto_key);
+          });
+        }
+      }).addTo(mapa);
+      mapa.fitBounds(capa.getBounds());
+    });
 </script>
 {% endif %}
 {% endblock %}

@@ -1,7 +1,9 @@
 import json
+from pathlib import Path
 
+from django.conf import settings
 from django.contrib import messages
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
@@ -134,9 +136,20 @@ class RankingView(View):
             'filtros': {'departamento': f_dep, 'caracter': f_car, 'nivel': f_niv},
             'top_chart': top_chart,
             'dep_chart': dep_chart,
+            'mapa_data': service.datos_mapa(df),
             'umbral_medio': RIESGO_UMBRAL_MEDIO,
             'umbral_alto': RIESGO_UMBRAL_ALTO,
         })
+
+
+def geojson_departamentos(request):
+    """Sirve el GeoJSON de departamentos de Colombia (asset estático cacheable)."""
+    path = Path(settings.BASE_DIR) / 'data' / 'colombia_departamentos.geojson'
+    if not path.exists():
+        raise Http404('GeoJSON no disponible')
+    resp = FileResponse(open(path, 'rb'), content_type='application/geo+json')
+    resp['Cache-Control'] = 'public, max-age=86400'
+    return resp
 
 
 class DetalleIESView(View):
