@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from django.conf import settings
@@ -153,6 +154,19 @@ def geojson_departamentos(request):
     resp = FileResponse(open(path, 'rb'), content_type='application/geo+json')
     resp['Cache-Control'] = 'public, max-age=86400'
     return resp
+
+
+class MetodologiaView(View):
+    """Métricas honestas y límites del modelo (transparencia para el jurado)."""
+    template_name = 'predictor/metodologia.html'
+
+    def get(self, request):
+        path = Path(settings.BASE_DIR) / 'data' / 'metrics.json'
+        metrics = {}
+        if path.exists():
+            with open(path, encoding='utf-8') as f:
+                metrics = json.load(f)
+        return render(request, self.template_name, {'m': metrics})
 
 
 class DetalleIESView(View):

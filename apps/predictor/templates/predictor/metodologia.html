@@ -1,0 +1,119 @@
+{% extends "predictor/base.html" %}
+{% block title %}Metodología y límites{% endblock %}
+{% block nav_metodologia %}active{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+
+    <h3 class="mb-1">📐 Metodología y límites honestos</h3>
+    <p class="text-muted">
+      {{ m.modelo }}. {{ m.protocolo }}. Universo: {{ m.universo_ies }} IES aptas (SNIES/MEN).
+    </p>
+
+    <!-- La honestidad como ventaja -->
+    <div class="card mb-4 border-start border-success border-3">
+      <div class="card-body">
+        <h6 class="fw-bold">La honestidad es nuestra ventaja</h6>
+        <p class="mb-2">
+          Corregimos dos fugas de datos (<em>data leakage</em>) que inflaban la métrica.
+          Al quitarlas, el error <strong>subió</strong> de un
+          <span class="text-muted">{{ m.test_agregado.rmse_con_leakage }} (irreproducible)</span>
+          a un <strong>RMSE {{ m.test_agregado.rmse }}</strong> honesto. {{ m.test_agregado.lectura }}
+        </p>
+        <p class="mb-0 text-muted small">
+          Preferimos un número real y reproducible a uno bonito que se desmonta en una revisión.
+        </p>
+      </div>
+    </div>
+
+    <!-- Métricas clave -->
+    <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+      <div class="col"><div class="card h-100 text-center"><div class="card-body py-3">
+        <div class="h4 fw-bold mb-0">{{ m.test_agregado.rmse }}</div>
+        <div class="text-muted small text-uppercase">RMSE test (honesto)</div></div></div></div>
+      <div class="col"><div class="card h-100 text-center border-top border-primary border-3"><div class="card-body py-3">
+        <div class="h4 fw-bold mb-0 text-primary">{{ m.ranking.spearman }}</div>
+        <div class="text-muted small text-uppercase">Spearman (priorización)</div></div></div></div>
+      <div class="col"><div class="card h-100 text-center"><div class="card-body py-3">
+        <div class="h4 fw-bold mb-0">{{ m.riesgo.precision }}</div>
+        <div class="text-muted small text-uppercase">Precisión en riesgo alto</div></div></div></div>
+      <div class="col"><div class="card h-100 text-center"><div class="card-body py-3">
+        <div class="h4 fw-bold mb-0">{{ m.backtesting_rolling_origin.modelo_rmse }}</div>
+        <div class="text-muted small text-uppercase">RMSE backtesting</div></div></div></div>
+    </div>
+
+    <!-- El valor: priorizacion -->
+    <div class="card mb-4">
+      <div class="card-header"><h6 class="mb-0">El valor del modelo es la priorización</h6></div>
+      <div class="card-body">
+        <p>{{ m.ranking.lectura }} Ordena las IES por riesgo con un
+          <strong>Spearman {{ m.ranking.spearman }}</strong> y una
+          <strong>Precision@50 de {{ m.ranking.precision_at_50 }}</strong>.
+          Si marca una IES como riesgo alto, acierta el <strong>{{ m.riesgo.precision }}</strong> de las veces.</p>
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Horizonte</th><th class="text-end">Modelo (RMSE)</th><th class="text-end">Persistencia</th><th>Veredicto</th></tr></thead>
+          <tbody>
+            <tr><td>t+1</td><td class="text-end">{{ m.por_horizonte.t1.modelo_rmse }}</td><td class="text-end">{{ m.por_horizonte.t1.persistencia_rmse }}</td><td class="text-success">gana</td></tr>
+            <tr><td>t+2 (recursivo)</td><td class="text-end">{{ m.por_horizonte.t2.modelo_rmse }}</td><td class="text-end">{{ m.por_horizonte.t2.persistencia_rmse }}</td><td class="text-success">gana</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Equidad / donde confiar -->
+    <div class="card mb-4 border-start border-warning border-3">
+      <div class="card-header"><h6 class="mb-0">Dónde confiar (y dónde no) — equidad del modelo</h6></div>
+      <div class="card-body">
+        <p class="mb-2">{{ m.error_por_segmento.lectura }}</p>
+        <div class="row g-3">
+          <div class="col-md-6"><div class="p-2 bg-light rounded">
+            <div class="text-success fw-bold">Universidades · MAE {{ m.error_por_segmento.universidad_mae }} pp</div>
+            <div class="small text-muted">predicción muy confiable</div></div></div>
+          <div class="col-md-6"><div class="p-2 bg-light rounded">
+            <div class="text-danger fw-bold">Técnicas profesionales · MAE {{ m.error_por_segmento.tecnica_profesional_mae }} pp</div>
+            <div class="small text-muted">tomar con cautela</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Robustez + incertidumbre -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <h6 class="fw-bold">Robustez (backtesting rolling-origin)</h6>
+        <p class="mb-0 small">{{ m.backtesting_rolling_origin.lectura }}
+          Modelo <strong>{{ m.backtesting_rolling_origin.modelo_rmse }} ± {{ m.backtesting_rolling_origin.modelo_std }}</strong>
+          vs persistencia {{ m.backtesting_rolling_origin.persistencia_rmse }} ± {{ m.backtesting_rolling_origin.persistencia_std }}
+          ({{ m.backtesting_rolling_origin.cortes }} cortes).</p>
+      </div></div></div>
+      <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <h6 class="fw-bold">Incertidumbre (intervalos conformal)</h6>
+        <p class="mb-0 small">{{ m.conformal.lectura }} Banda al
+          {{ m.conformal.nivel }}: <strong>±{{ m.conformal.banda_pp }} pp</strong>;
+          cobertura observada en 2024: {{ m.conformal.cobertura_2024 }}.</p>
+      </div></div></div>
+    </div>
+
+    <!-- Calidad del dato y limites -->
+    <div class="card mb-4 border-start border-danger border-3">
+      <div class="card-header"><h6 class="mb-0">Calidad del dato y limitaciones (declaradas)</h6></div>
+      <div class="card-body">
+        <p class="mb-2"><strong>DQ-TARGET:</strong> {{ m.calidad_dato.limitacion_dq_target }}</p>
+        <p class="mb-2 small">
+          Por eso el Observatorio usa un umbral de
+          <strong>N≥{{ m.calidad_dato.min_matriculados_confiable }} matriculados</strong> para el TOP;
+          {{ m.calidad_dato.ies_excluidas_del_top }} IES de muestra pequeña se marcan y se degradan
+          del ranking (no se ocultan).
+        </p>
+        <p class="mb-0 small text-muted">Fuente de datos: {{ m.calidad_dato.fuente }}.</p>
+      </div>
+    </div>
+
+    <p class="text-muted small">
+      ⚠️ <strong>Uso responsable.</strong> El modelo prioriza dónde intervenir; no sustituye el
+      juicio de la secretaría de educación. {{ m.fuente }}.
+    </p>
+
+  </div>
+</div>
+{% endblock %}

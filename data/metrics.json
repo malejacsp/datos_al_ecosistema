@@ -1,0 +1,49 @@
+{
+  "modelo": "XGBoost Regressor + Optuna (hiperparametros optimizados sobre validacion)",
+  "protocolo": "Optuna optimiza sobre VALIDACION (no test); test medido una sola vez; semilla=42; sin data leakage (C1/C2 corregidos)",
+  "universo_ies": 277,
+  "test_agregado": {
+    "rmse": 10.14,
+    "mae": 4.31,
+    "rmse_con_leakage": 9.48,
+    "lectura": "Quitar el leakage SUBIO el RMSE (9.48 -> 10.14). El 10.14 es el desempeno real y reproducible."
+  },
+  "por_horizonte": {
+    "t1": { "modelo_rmse": 11.16, "persistencia_rmse": 11.48 },
+    "t2": { "modelo_rmse": 10.49, "persistencia_rmse": 11.19, "nota": "t+2 por forecast recursivo (sin usar la tasa intermedia real)" }
+  },
+  "baselines_test": { "persistencia_rmse": 10.07, "media_rmse": 13.51 },
+  "ranking": {
+    "spearman": 0.872,
+    "precision_at_50": 0.74,
+    "lectura": "El valor del modelo es la PRIORIZACION: ordena muy bien las IES por riesgo."
+  },
+  "riesgo": { "precision": 0.94, "recall": 0.43, "nota": "umbral p75: si marca riesgo, acierta el 94%" },
+  "error_por_segmento": {
+    "universidad_mae": 1.66,
+    "tecnica_profesional_mae": 21.58,
+    "lectura": "El modelo es MUY confiable en universidades y POCO confiable en instituciones tecnicas profesionales."
+  },
+  "backtesting_rolling_origin": {
+    "cortes": 4,
+    "modelo_rmse": 7.52,
+    "modelo_std": 1.60,
+    "persistencia_rmse": 8.33,
+    "persistencia_std": 1.94,
+    "gana_en": 3,
+    "lectura": "El modelo gana a la persistencia en 3 de 4 ventanas temporales -> robusto."
+  },
+  "conformal": {
+    "nivel": 0.90,
+    "banda_pp": 5.2,
+    "cobertura_2024": 0.81,
+    "lectura": "Intervalo de prediccion al 90%: banda de +/-5.2 pp; algo sobreconfiado en 2024 (cobertura 81%)."
+  },
+  "calidad_dato": {
+    "min_matriculados_confiable": 100,
+    "ies_excluidas_del_top": 15,
+    "limitacion_dq_target": "Algunas IES tienen tasas anomalas (hasta 100%) por matricula muy baja (ruido estadistico). En el Observatorio se marcan y se excluyen del TOP por defecto (no se ocultan). Saneamiento en origen pendiente (PR-11).",
+    "fuente": "SNIES / MEN (datos.gov.co), agregado por IES, sin PII de personas naturales"
+  },
+  "fuente": "Verificado ejecutando el notebook entrenamiento_csv/model.ipynb del proyecto datos_ecosistema_2026"
+}
