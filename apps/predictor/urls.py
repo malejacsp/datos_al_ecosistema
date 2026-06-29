@@ -6,6 +6,7 @@ app_name = 'predictor'
 
 urlpatterns = [
     path('', views.IndexView.as_view(), name='index'),
+    path('ranking/', views.RankingView.as_view(), name='ranking'),
     path('resultado/<int:pk>/', views.ResultadoView.as_view(), name='resultado'),
     path('historial/', views.HistorialView.as_view(), name='historial'),
 ]

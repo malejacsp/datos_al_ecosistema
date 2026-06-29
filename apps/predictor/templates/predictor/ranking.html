@@ -1,0 +1,215 @@
+{% extends "predictor/base.html" %}
+{% block title %}Priorización de IES — Observatorio de Deserción{% endblock %}
+{% block nav_ranking %}active{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-end flex-wrap mb-3">
+  <div>
+    <h3 class="mb-1">🚨 Observatorio de Deserción — Priorización de IES</h3>
+    <p class="text-muted mb-0">
+      Ranking de Instituciones de Educación Superior por riesgo de deserción
+      (pronóstico t+1 y t+2 recursivo). Datos SNIES / MEN.
+    </p>
+  </div>
+</div>
+
+{% if sin_datos %}
+  <div class="alert alert-warning">
+    No hay ranking generado todavía. Ejecuta <code>python manage.py generar_ranking</code> y recarga.
+  </div>
+{% else %}
+
+<!-- ===== KPIs ===== -->
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+  <div class="col">
+    <div class="card h-100 text-center">
+      <div class="card-body py-3">
+        <div class="display-6 fw-bold">{{ kpis.total_ies }}</div>
+        <div class="text-muted small text-uppercase">IES analizadas</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center border-top border-danger border-3">
+      <div class="card-body py-3">
+        <div class="display-6 fw-bold text-danger">{{ kpis.riesgo_alto }}</div>
+        <div class="text-muted small text-uppercase">En riesgo alto</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center">
+      <div class="card-body py-3">
+        <div class="display-6 fw-bold text-warning">{{ kpis.en_aumento }}</div>
+        <div class="text-muted small text-uppercase">Tendencia al alza</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center">
+      <div class="card-body py-3">
+        <div class="display-6 fw-bold">{{ kpis.tasa_promedio }}%</div>
+        <div class="text-muted small text-uppercase">Tasa promedio (t+1)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center border-top border-success border-3">
+      <div class="card-body py-3">
+        <div class="display-6 fw-bold text-success">{{ kpis.estudiantes_retenibles }}</div>
+        <div class="text-muted small text-uppercase">Estudiantes retenibles</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Filtros ===== -->
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Departamento</label>
+        <select name="departamento" class="form-select">
+          <option value="">Todos</option>
+          {% for d in opciones.departamentos %}
+          <option value="{{ d }}" {% if d == filtros.departamento %}selected{% endif %}>{{ d|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Carácter institucional</label>
+        <select name="caracter" class="form-select">
+          <option value="">Todos</option>
+          {% for c in opciones.caracteres %}
+          <option value="{{ c }}" {% if c == filtros.caracter %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold small">Nivel de riesgo</label>
+        <select name="nivel" class="form-select">
+          <option value="">Todos</option>
+          {% for n in opciones.niveles %}
+          <option value="{{ n }}" {% if n == filtros.nivel %}selected{% endif %}>{{ n }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid gap-1">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a href="{% url 'predictor:ranking' %}" class="btn btn-link btn-sm text-muted">Limpiar</a>
+      </div>
+    </form>
+    <p class="text-muted small mb-0 mt-2">
+      Riesgo: <span class="text-success">Bajo &lt; {{ umbral_medio }}%</span> ·
+      <span class="text-warning">Medio {{ umbral_medio }}–{{ umbral_alto }}%</span> ·
+      <span class="text-danger">Alto ≥ {{ umbral_alto }}%</span>.
+    </p>
+  </div>
+</div>
+
+<!-- ===== Gráficos ===== -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h6 class="mb-0">Top 20 IES de mayor riesgo (tasa predicha t+1)</h6></div>
+      <div class="card-body"><canvas id="topChart" height="420"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h6 class="mb-0">Tasa promedio predicha por departamento</h6></div>
+      <div class="card-body"><canvas id="depChart" height="420"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Tabla ===== -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0">Ranking de IES priorizadas</h6>
+    <span class="text-muted small">{{ tabla|length }} IES</span>
+  </div>
+  <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
+        <tr>
+          <th>#</th><th>IES</th><th>Departamento</th><th>Municipio</th><th>Carácter</th>
+          <th class="text-end">Tasa últ.</th><th class="text-end">Pred t+1</th>
+          <th class="text-end">Pred t+2</th><th class="text-end">Tendencia</th><th>Riesgo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in tabla %}
+        <tr>
+          <td class="text-muted">{{ forloop.counter }}</td>
+          <td class="fw-semibold">{{ f.ies }}</td>
+          <td>{{ f.departamento|title }}</td>
+          <td>{{ f.municipio|title }}</td>
+          <td class="small">{{ f.caracter }}</td>
+          <td class="text-end">{{ f.tasa_ultima }}%</td>
+          <td class="text-end fw-semibold">{{ f.pred_t1 }}%</td>
+          <td class="text-end">{{ f.pred_t2 }}%</td>
+          <td class="text-end {% if f.en_aumento %}text-danger{% else %}text-success{% endif %}">
+            {% if f.en_aumento %}▲{% else %}▼{% endif %} {{ f.tendencia }}
+          </td>
+          <td><span class="badge bg-{{ f.badge }}">{{ f.nivel }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="text-center text-muted py-4">No hay IES con los filtros seleccionados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="text-muted small mt-3">
+  ⚠️ <strong>Uso responsable.</strong> El modelo prioriza; no sustituye el juicio de la
+  secretaría de educación. Más confiable en universidades que en instituciones técnicas
+  profesionales. La cifra de "estudiantes retenibles" es una estimación para priorizar.
+</p>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if not sin_datos %}
+{{ top_chart|json_script:"top-chart-data" }}
+{{ dep_chart|json_script:"dep-chart-data" }}
+<script>
+  const topData = JSON.parse(document.getElementById('top-chart-data').textContent);
+  const depData = JSON.parse(document.getElementById('dep-chart-data').textContent);
+
+  new Chart(document.getElementById('topChart'), {
+    type: 'bar',
+    data: {
+      labels: topData.labels,
+      datasets: [{ label: 'Tasa predicha t+1 (%)', data: topData.values,
+                   backgroundColor: topData.colors, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+                 tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x.toFixed(1)}%` } } },
+      scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+    }
+  });
+
+  new Chart(document.getElementById('depChart'), {
+    type: 'bar',
+    data: {
+      labels: depData.labels,
+      datasets: [{ label: 'Tasa promedio t+1 (%)', data: depData.values,
+                   backgroundColor: '#fd7e14', borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+                 tooltip: { callbacks: {
+                   label: ctx => ` ${ctx.parsed.x.toFixed(1)}% · ${depData.n_ies[ctx.dataIndex]} IES · ${depData.n_alto[ctx.dataIndex]} en alto` } } },
+      scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

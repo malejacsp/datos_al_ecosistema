@@ -4,10 +4,12 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
+from .constants import RIESGO_UMBRAL_ALTO, RIESGO_UMBRAL_MEDIO
 from .dto import PredictionInputDTO
 from .forms import PredictionForm
 from .models import Prediccion
 from .services import PredictorService
+from .services_ranking import BADGE_NIVEL, COLOR_NIVEL, RankingService
 
 _RISK_HEX = {'bajo': '#198754', 'medio': '#fd7e14', 'alto': '#dc3545'}
 
@@ -64,3 +66,64 @@ class HistorialView(View):
     def get(self, request):
         predicciones = Prediccion.objects.all()[:20]
         return render(request, self.template_name, {'predicciones': predicciones})
+
+
+class RankingView(View):
+    """Observatorio de priorizacion: ranking de las IES por riesgo de desercion.
+
+    Lee data/predicciones_ies.csv (generado por `generar_ranking`) y muestra KPIs,
+    tabla filtrable, Top-20 y agregado por departamento. Todo el calculo es
+    server-side; al cliente solo llegan datos via json_script.
+    """
+    template_name = 'predictor/ranking.html'
+
+    def get(self, request):
+        f_dep = request.GET.get('departamento', '').strip()
+        f_car = request.GET.get('caracter', '').strip()
+        f_niv = request.GET.get('nivel', '').strip()
+
+        try:
+            service = RankingService()
+        except FileNotFoundError:
+            messages.error(
+                request,
+                'Aun no se ha generado el ranking. Ejecuta: '
+                'python manage.py generar_ranking'
+            )
+            return render(request, self.template_name, {'sin_datos': True})
+
+        df = service.filtrar(f_dep, f_car, f_niv)
+        kpis = service.kpis(df)
+        top = service.top(20, df)
+        agg = service.agregar_por_departamento(df)
+
+        tabla = [{
+            'ies': r['IES'], 'departamento': r['DEPARTAMENTO'], 'municipio': r['MUNICIPIO'],
+            'caracter': r['CARACTER'], 'tasa_ultima': r['tasa_ultima'],
+            'pred_t1': r['pred_t1'], 'pred_t2': r['pred_t2'], 'tendencia': r['tendencia'],
+            'nivel': r['nivel_riesgo'], 'badge': BADGE_NIVEL.get(r['nivel_riesgo'], 'secondary'),
+            'en_aumento': bool(r['en_aumento']),
+        } for _, r in df.iterrows()]
+
+        top_chart = {
+            'labels': top['IES'].astype(str).tolist(),
+            'values': [round(float(v), 2) for v in top['pred_t1'].tolist()],
+            'colors': [COLOR_NIVEL.get(n, '#6c757d') for n in top['nivel_riesgo'].tolist()],
+        }
+        dep_chart = {
+            'labels': agg['DEPARTAMENTO'].tolist(),
+            'values': [round(float(v), 2) for v in agg['tasa_promedio'].tolist()],
+            'n_alto': [int(x) for x in agg['n_alto'].tolist()],
+            'n_ies': [int(x) for x in agg['n_ies'].tolist()],
+        }
+
+        return render(request, self.template_name, {
+            'kpis': kpis,
+            'tabla': tabla,
+            'opciones': service.opciones(),
+            'filtros': {'departamento': f_dep, 'caracter': f_car, 'nivel': f_niv},
+            'top_chart': top_chart,
+            'dep_chart': dep_chart,
+            'umbral_medio': RIESGO_UMBRAL_MEDIO,
+            'umbral_alto': RIESGO_UMBRAL_ALTO,
+        })
