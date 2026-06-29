@@ -1,5 +1,7 @@
 from django.db import models
 
+from .constants import RIESGO_UMBRAL_ALTO, RIESGO_UMBRAL_MEDIO
+
 
 class Prediccion(models.Model):
     universidad_nombre = models.CharField(max_length=255, verbose_name='Universidad')
@@ -23,9 +25,9 @@ class Prediccion(models.Model):
 
     @property
     def riesgo(self):
-        if self.tasa_predicha < 10:
+        if self.tasa_predicha < RIESGO_UMBRAL_MEDIO:
             return 'bajo'
-        if self.tasa_predicha < 20:
+        if self.tasa_predicha < RIESGO_UMBRAL_ALTO:
             return 'medio'
         return 'alto'
 

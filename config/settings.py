@@ -100,3 +100,15 @@ LOGGING = {
         'apps.predictor': {'handlers': ['console'], 'level': 'INFO'},
     },
 }
+
+# Endurecimiento de seguridad: solo en produccion (DEBUG=False). En desarrollo
+# (DEBUG=True) no se fuerza HTTPS para no romper el servidor local ni los tests.
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_CONTENT_TYPE_NOSNIFF = True

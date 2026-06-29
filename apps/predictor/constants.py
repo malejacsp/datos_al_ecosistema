@@ -42,3 +42,9 @@ SEMESTRE_CHOICES = [
     (1, 'Semestre 1 (enero – junio)'),
     (2, 'Semestre 2 (julio – diciembre)'),
 ]
+
+# Umbrales de riesgo de deserción (tasa predicha, en %). Punto único de verdad
+# (antes estaban hardcodeados en models.py, views.py y la plantilla).
+# Operativos provisionales; validar contra percentiles del histórico (ver PR-9).
+RIESGO_UMBRAL_MEDIO = 10.0   # tasa < 10%        -> bajo
+RIESGO_UMBRAL_ALTO = 20.0    # 10% <= tasa < 20% -> medio ; tasa >= 20% -> alto
