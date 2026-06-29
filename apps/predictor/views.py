@@ -12,6 +12,7 @@ from .dto import PredictionInputDTO
 from .forms import PredictionForm
 from .models import Prediccion
 from .services import PredictorService
+from .services_explicacion import explicar_ies
 from .services_ranking import BADGE_NIVEL, COLOR_NIVEL, RankingService
 
 _RISK_HEX = {'bajo': '#198754', 'medio': '#fd7e14', 'alto': '#dc3545'}
@@ -194,4 +195,5 @@ class DetalleIESView(View):
             'd': d,
             'badge': BADGE_NIVEL.get(d['nivel'], 'secondary'),
             'chart': chart,
+            'explicacion': explicar_ies(codigo),
         })

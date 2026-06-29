@@ -54,10 +54,44 @@
 </div>
 
 <!-- Gráfico -->
-<div class="card">
+<div class="card mb-4">
   <div class="card-header"><h6 class="mb-0">Serie histórica de deserción y pronóstico</h6></div>
   <div class="card-body"><canvas id="serieChart" height="110"></canvas></div>
 </div>
+
+<!-- Interpretabilidad (TreeSHAP) -->
+{% if explicacion %}
+<div class="card">
+  <div class="card-header"><h6 class="mb-0">🧠 Por qué este pronóstico — factores más influyentes</h6></div>
+  <div class="card-body">
+    <p class="text-muted small mb-3">
+      Contribución de cada factor a este pronóstico (TreeSHAP, exacto para el modelo).
+      En <span class="text-danger fw-semibold">rojo</span> sube el riesgo;
+      en <span class="text-success fw-semibold">verde</span> lo baja.
+    </p>
+    {% for f in explicacion.factores %}
+    <div class="d-flex align-items-center mb-2">
+      <div class="me-2 small" style="width:42%; min-width:0">
+        <span class="fw-semibold">{{ f.feature }}</span>
+        <span class="text-muted">({{ f.valor }})</span>
+      </div>
+      <div class="flex-grow-1 me-2">
+        <div class="progress" style="height:10px; background:#f1f3f5">
+          <div class="progress-bar {% if f.sube %}bg-danger{% else %}bg-success{% endif %}"
+               role="progressbar" style="width:{{ f.pct }}%"></div>
+        </div>
+      </div>
+      <span class="small fw-semibold {% if f.sube %}text-danger{% else %}text-success{% endif %}"
+            style="width:5rem; text-align:right">{% if f.sube %}+{% endif %}{{ f.contrib }} pp</span>
+    </div>
+    {% endfor %}
+    <p class="text-muted small mb-0 mt-2">
+      El modelo parte de una base de {{ explicacion.base }}% y cada factor la ajusta. En este modelo,
+      la <strong>tasa de deserción reciente de la propia IES</strong> suele ser el factor dominante.
+    </p>
+  </div>
+</div>
+{% endif %}
 
 <p class="text-muted small mt-3">
   ⚠️ <strong>Uso responsable.</strong> La línea continua es el histórico real (SNIES/MEN);
