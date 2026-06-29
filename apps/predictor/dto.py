@@ -17,6 +17,7 @@ class PredictionInputDTO:
 
 @dataclass
 class PredictionOutputDTO:
-    tasa_predicha: float
+    tasa_predicha: float       # t+1 (directo)
+    tasa_t2: float             # t+2 (recursivo)
     prediccion_id: int
     interpretacion: str  # 'bajo' | 'medio' | 'alto'

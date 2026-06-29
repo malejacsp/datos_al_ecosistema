@@ -12,7 +12,8 @@ class Prediccion(models.Model):
     lag2 = models.FloatField(verbose_name='Tasa sem. -2 (%)')
     lag1 = models.FloatField(verbose_name='Tasa sem. -1 (%)')
     semestre = models.PositiveSmallIntegerField(verbose_name='Semestre predicho')
-    tasa_predicha = models.FloatField(verbose_name='Tasa predicha (%)')
+    tasa_predicha = models.FloatField(verbose_name='Tasa predicha t+1 (%)')
+    tasa_predicha_t2 = models.FloatField(null=True, blank=True, verbose_name='Tasa predicha t+2 (%)')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Fecha')
 
     class Meta:

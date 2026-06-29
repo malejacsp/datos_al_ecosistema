@@ -17,7 +17,13 @@
         <div class="display-4 fw-bold text-{{ prediccion.color_bootstrap }} mb-1">
           {{ prediccion.tasa_predicha }}%
         </div>
-        <p class="lead mb-2">tasa de deserción predicha — Semestre {{ prediccion.semestre }}</p>
+        <p class="lead mb-2">tasa de deserción predicha (t+1) — Semestre {{ prediccion.semestre }}</p>
+        {% if prediccion.tasa_predicha_t2 is not None %}
+        <p class="text-muted small mb-2">
+          Pronóstico del semestre siguiente (t+2, recursivo):
+          <strong>{{ prediccion.tasa_predicha_t2 }}%</strong>
+        </p>
+        {% endif %}
         <span class="badge bg-{{ prediccion.color_bootstrap }} badge-riesgo">
           Riesgo {{ prediccion.riesgo|upper }}
         </span>
@@ -41,7 +47,7 @@
     <!-- Gráfico de tendencia -->
     <div class="card mb-4">
       <div class="card-header">
-        <h6 class="mb-0">Tendencia de los últimos 4 semestres + predicción</h6>
+        <h6 class="mb-0">Tendencia: 4 semestres observados + pronóstico t+1 y t+2</h6>
       </div>
       <div class="card-body">
         <canvas id="trendChart" height="100"></canvas>

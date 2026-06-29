@@ -39,18 +39,18 @@ class ResultadoView(View):
     def get(self, request, pk):
         prediccion = get_object_or_404(Prediccion, pk=pk)
 
-        chart_data = json.dumps({
-            'labels': ['Sem -4', 'Sem -3', 'Sem -2', 'Sem -1', 'Predicción'],
-            'values': [
-                prediccion.lag4, prediccion.lag3,
-                prediccion.lag2, prediccion.lag1,
-                prediccion.tasa_predicha,
-            ],
-            'colors': [
-                '#6c757d', '#6c757d', '#6c757d', '#6c757d',
-                _RISK_HEX[prediccion.riesgo],
-            ],
-        })
+        labels = ['Sem -4', 'Sem -3', 'Sem -2', 'Sem -1', 'Pred t+1']
+        values = [prediccion.lag4, prediccion.lag3, prediccion.lag2,
+                  prediccion.lag1, prediccion.tasa_predicha]
+        colors = ['#6c757d', '#6c757d', '#6c757d', '#6c757d',
+                  _RISK_HEX[prediccion.riesgo]]
+        # t+2 (pronostico recursivo) si esta disponible.
+        if prediccion.tasa_predicha_t2 is not None:
+            labels.append('Pred t+2')
+            values.append(prediccion.tasa_predicha_t2)
+            colors.append('#adb5bd')
+
+        chart_data = json.dumps({'labels': labels, 'values': values, 'colors': colors})
 
         return render(request, self.template_name, {
             'prediccion': prediccion,
