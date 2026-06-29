@@ -48,3 +48,9 @@ SEMESTRE_CHOICES = [
 # Operativos provisionales; validar contra percentiles del histórico (ver PR-9).
 RIESGO_UMBRAL_MEDIO = 10.0   # tasa < 10%        -> bajo
 RIESGO_UMBRAL_ALTO = 20.0    # 10% <= tasa < 20% -> medio ; tasa >= 20% -> alto
+
+# Matricula minima para considerar la tasa de una IES estadisticamente confiable.
+# El error estandar de una proporcion es sqrt(p(1-p)/N): para N=24 ~10pp, N>=100 ~5pp.
+# Por debajo de este umbral la tasa es ruido (muestra pequena) y no encabeza el TOP,
+# pero la IES sigue VISIBLE y marcada (no se oculta). Ver DQ-TARGET / PR-11.
+MIN_MATRICULADOS_CONFIABLE = 100

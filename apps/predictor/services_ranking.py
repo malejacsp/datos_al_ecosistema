@@ -5,8 +5,11 @@ El CSV lo produce el comando `generar_ranking`.
 """
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from django.conf import settings
+
+from .constants import MIN_MATRICULADOS_CONFIABLE
 
 NIVELES = ["Alto", "Medio", "Bajo"]
 # Colores por nivel (coherentes con la app: alto=rojo, medio=naranja, bajo=verde).
@@ -38,6 +41,13 @@ class RankingService:
         mapa = self._cargar_nombres(nombres_path)
         self.df["nombre_ies"] = self.df["IES"].map(mapa).fillna(self.df["IES"])
 
+        # Calidad del dato: confiabilidad de la tasa segun el tamano de muestra (matricula).
+        # se_tasa = error estandar de la proporcion, en puntos porcentuales.
+        n = pd.to_numeric(self.df["matriculados_ultimo"], errors="coerce").fillna(0)
+        self.df["confiable"] = n >= MIN_MATRICULADOS_CONFIABLE
+        p = self.df["tasa_ultima"].clip(0, 100) / 100.0
+        self.df["se_tasa"] = (np.sqrt(p * (1 - p) / n.clip(lower=1)) * 100).round(1)
+
     @staticmethod
     def _cargar_nombres(path):
         path = Path(path)
@@ -54,7 +64,8 @@ class RankingService:
             df = df[df["CARACTER"] == caracter]
         if nivel:
             df = df[df["nivel_riesgo"] == nivel]
-        return df.sort_values("pred_t1", ascending=False).reset_index(drop=True)
+        # Confiables primero (por riesgo); las de muestra pequena quedan al final.
+        return df.sort_values(["confiable", "pred_t1"], ascending=[False, False]).reset_index(drop=True)
 
     def kpis(self, df=None):
         if df is None:

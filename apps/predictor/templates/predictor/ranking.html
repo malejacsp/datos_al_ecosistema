@@ -103,12 +103,29 @@
         <button type="submit" class="btn btn-primary">Filtrar</button>
         <a href="{% url 'predictor:ranking' %}" class="btn btn-link btn-sm text-muted">Limpiar</a>
       </div>
+      <div class="col-12">
+        <div class="form-check mt-1">
+          <input class="form-check-input" type="checkbox" name="incluir_baja" value="1" id="incluirBaja"
+                 {% if incluir_baja %}checked{% endif %} onchange="this.form.submit()">
+          <label class="form-check-label small" for="incluirBaja">
+            Incluir IES de baja matrícula (N&lt;{{ min_matriculados }}) en el cómputo del TOP
+            <span class="text-muted">— dato estadísticamente poco confiable</span>
+          </label>
+        </div>
+      </div>
     </form>
     <p class="text-muted small mb-0 mt-2">
       Riesgo: <span class="text-success">Bajo &lt; {{ umbral_medio }}%</span> ·
       <span class="text-warning">Medio {{ umbral_medio }}–{{ umbral_alto }}%</span> ·
       <span class="text-danger">Alto ≥ {{ umbral_alto }}%</span>.
     </p>
+    {% if n_no_confiables and not incluir_baja %}
+    <p class="text-muted small mb-0 mt-1">
+      🔎 <strong>{{ n_no_confiables }}</strong> IES de muestra pequeña (N&lt;{{ min_matriculados }} matriculados)
+      están <strong>excluidas del cómputo</strong> del TOP porque su tasa es ruido estadístico
+      (error estándar grande); siguen visibles abajo en la tabla, marcadas y con su margen de error (±SE).
+    </p>
+    {% endif %}
   </div>
 </div>
 
@@ -148,18 +165,27 @@
       </thead>
       <tbody>
         {% for f in tabla %}
-        <tr>
+        <tr {% if not f.confiable %}class="table-light"{% endif %}>
           <td class="text-muted">{{ forloop.counter }}</td>
           <td>
             <div class="fw-semibold">
               <a href="{% url 'predictor:detalle_ies' f.ies %}" class="text-decoration-none">{{ f.nombre }}</a>
             </div>
-            <div class="text-muted small">cód. {{ f.ies }}</div>
+            <div class="text-muted small">
+              cód. {{ f.ies }}
+              {% if not f.confiable %}
+              <span class="badge bg-secondary ms-1"
+                    title="Solo {{ f.matriculados }} matriculados: la tasa es poco confiable (±{{ f.se }} pp)">muestra pequeña</span>
+              {% endif %}
+            </div>
           </td>
           <td>{{ f.departamento|title }}</td>
           <td>{{ f.municipio|title }}</td>
           <td class="small">{{ f.caracter }}</td>
-          <td class="text-end">{{ f.tasa_ultima }}%</td>
+          <td class="text-end">
+            {{ f.tasa_ultima }}%
+            {% if not f.confiable %}<div class="text-muted" style="font-size:.72rem">± {{ f.se }} pp</div>{% endif %}
+          </td>
           <td class="text-end fw-semibold">{{ f.pred_t1 }}%</td>
           <td class="text-end">{{ f.pred_t2 }}%</td>
           <td class="text-end {% if f.en_aumento %}text-danger{% else %}text-success{% endif %}">

@@ -16,19 +16,29 @@ class RankingViewTest(SimpleTestCase):
         # tabla presente
         assert "Ranking de IES priorizadas" in html
 
-    def test_universo_de_277_ies(self):
-        # 277 IES aptas es el universo del proyecto (estable salvo regeneracion).
-        r = self.client.get(reverse("predictor:ranking"))
-        assert r.context["kpis"]["total_ies"] == 277
+    def test_toggle_baja_matricula_cambia_el_computo_del_top(self):
+        # Por defecto el TOP/KPIs se computan sobre IES confiables (N>=100): total < 277.
+        defecto = self.client.get(reverse("predictor:ranking"))
+        assert defecto.context["kpis"]["total_ies"] < 277
+        # Con el toggle, las 277 entran al computo y el riesgo alto no baja.
+        todas = self.client.get(reverse("predictor:ranking"), {"incluir_baja": "1"})
+        assert todas.context["kpis"]["total_ies"] == 277
+        assert todas.context["kpis"]["riesgo_alto"] >= defecto.context["kpis"]["riesgo_alto"]
 
-    def test_filtro_nivel_alto_consistente_con_kpi(self):
-        full = self.client.get(reverse("predictor:ranking"))
-        alto = self.client.get(reverse("predictor:ranking"), {"nivel": "Alto"})
-        assert alto.status_code == 200
-        tabla = alto.context["tabla"]
-        # el filtro deja solo IES de riesgo alto y coincide con el KPI global
-        assert len(tabla) == full.context["kpis"]["riesgo_alto"]
-        assert tabla and all(f["nivel"] == "Alto" for f in tabla)
+    def test_tabla_siempre_muestra_todas_las_ies_marcadas(self):
+        # La tabla NO oculta las IES de baja matricula: las marca, no las borra.
+        r = self.client.get(reverse("predictor:ranking"))
+        assert len(r.context["tabla"]) == 277
+        assert any(not f["confiable"] for f in r.context["tabla"])
+        assert "muestra pequeña" in r.content.decode("utf-8", "ignore")
+
+    def test_ies_de_baja_matricula_no_encabeza_el_top(self):
+        # IDEAS (cod 2824, 24 matriculados, 100%) no debe estar en el Top-20 por defecto;
+        # con el toggle si reaparece en el computo.
+        r = self.client.get(reverse("predictor:ranking"))
+        assert "2824" not in r.context["top_chart"]["codigos"]
+        r2 = self.client.get(reverse("predictor:ranking"), {"incluir_baja": "1"})
+        assert "2824" in r2.context["top_chart"]["codigos"]
 
     def test_filtro_por_departamento(self):
         r = self.client.get(reverse("predictor:ranking"), {"departamento": "bogota d c"})

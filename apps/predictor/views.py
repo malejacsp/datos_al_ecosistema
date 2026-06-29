@@ -6,7 +6,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
-from .constants import RIESGO_UMBRAL_ALTO, RIESGO_UMBRAL_MEDIO
+from .constants import MIN_MATRICULADOS_CONFIABLE, RIESGO_UMBRAL_ALTO, RIESGO_UMBRAL_MEDIO
 from .dto import PredictionInputDTO
 from .forms import PredictionForm
 from .models import Prediccion
@@ -101,10 +101,15 @@ class RankingView(View):
             )
             return render(request, self.template_name, {'sin_datos': True})
 
-        df = service.filtrar(f_dep, f_car, f_niv)
-        kpis = service.kpis(df)
-        top = service.top(20, df)
-        agg = service.agregar_por_departamento(df)
+        incluir_baja = request.GET.get('incluir_baja') == '1'
+        df_full = service.filtrar(f_dep, f_car, f_niv)
+        # El TOP / KPIs / mapa se calculan sobre IES con muestra confiable (N>=100),
+        # salvo que se active el toggle. La TABLA siempre muestra todas (las de muestra
+        # pequena, marcadas): se degradan del computo, no se ocultan.
+        df_activo = df_full if incluir_baja else df_full[df_full['confiable']]
+
+        kpis = service.kpis(df_activo)
+        top = service.top(20, df_activo)
 
         tabla = [{
             'ies': r['IES'], 'nombre': r['nombre_ies'],
@@ -113,7 +118,10 @@ class RankingView(View):
             'pred_t1': r['pred_t1'], 'pred_t2': r['pred_t2'], 'tendencia': r['tendencia'],
             'nivel': r['nivel_riesgo'], 'badge': BADGE_NIVEL.get(r['nivel_riesgo'], 'secondary'),
             'en_aumento': bool(r['en_aumento']),
-        } for _, r in df.iterrows()]
+            'confiable': bool(r['confiable']),
+            'matriculados': int(r['matriculados_ultimo']),
+            'se': r['se_tasa'],
+        } for _, r in df_full.iterrows()]
 
         nombres_top = top['nombre_ies'].tolist()
         top_chart = {
@@ -123,12 +131,6 @@ class RankingView(View):
             'values': [round(float(v), 2) for v in top['pred_t1'].tolist()],
             'colors': [COLOR_NIVEL.get(n, '#6c757d') for n in top['nivel_riesgo'].tolist()],
         }
-        dep_chart = {
-            'labels': agg['DEPARTAMENTO'].tolist(),
-            'values': [round(float(v), 2) for v in agg['tasa_promedio'].tolist()],
-            'n_alto': [int(x) for x in agg['n_alto'].tolist()],
-            'n_ies': [int(x) for x in agg['n_ies'].tolist()],
-        }
 
         return render(request, self.template_name, {
             'kpis': kpis,
@@ -136,10 +138,12 @@ class RankingView(View):
             'opciones': service.opciones(),
             'filtros': {'departamento': f_dep, 'caracter': f_car, 'nivel': f_niv},
             'top_chart': top_chart,
-            'dep_chart': dep_chart,
-            'mapa_data': service.datos_mapa(df),
+            'mapa_data': service.datos_mapa(df_activo),
             'umbral_medio': RIESGO_UMBRAL_MEDIO,
             'umbral_alto': RIESGO_UMBRAL_ALTO,
+            'min_matriculados': MIN_MATRICULADOS_CONFIABLE,
+            'incluir_baja': incluir_baja,
+            'n_no_confiables': int((~df_full['confiable']).sum()),
         })
 
 
