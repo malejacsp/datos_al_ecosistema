@@ -41,3 +41,12 @@ class RankingViewTest(SimpleTestCase):
                              {"departamento": "bogota d c", "nivel": "Bajo",
                               "caracter": "Institución técnica profesional"})
         assert r.status_code == 200  # combinacion posiblemente vacia, pero no falla
+
+    def test_muestra_nombres_de_instituciones(self):
+        # La tabla/Top-20 deben mostrar nombres legibles, no solo codigos numericos.
+        r = self.client.get(reverse("predictor:ranking"))
+        html = r.content.decode("utf-8", "ignore")
+        assert "UNIVERSIDAD" in html.upper()  # al menos un nombre real aparece
+        tabla = r.context["tabla"]
+        # en al menos una fila el nombre legible difiere del codigo (hubo mapeo real)
+        assert any(f["nombre"] != f["ies"] for f in tabla)

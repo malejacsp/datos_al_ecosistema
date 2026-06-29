@@ -18,11 +18,26 @@ BADGE_NIVEL = {"Alto": "danger", "Medio": "warning", "Bajo": "success"}
 class RankingService:
     """Lee el CSV del ranking y expone filtros, KPIs y agregados."""
 
-    def __init__(self, csv_path=None):
+    def __init__(self, csv_path=None, nombres_path=None):
+        base = Path(settings.BASE_DIR)
         if csv_path is None:
-            csv_path = Path(settings.BASE_DIR) / "data" / "predicciones_ies.csv"
+            csv_path = base / "data" / "predicciones_ies.csv"
+        if nombres_path is None:
+            nombres_path = base / "data" / "ies_nombres.csv"
         self.df = pd.read_csv(csv_path)
-        self.df["IES"] = self.df["IES"].astype(str)
+        self.df["IES"] = self.df["IES"].astype(str).str.strip()
+        # Cruce con el catalogo del MEN: nombre legible de cada IES.
+        # Si un codigo no esta en el catalogo, se usa el propio codigo como fallback.
+        mapa = self._cargar_nombres(nombres_path)
+        self.df["nombre_ies"] = self.df["IES"].map(mapa).fillna(self.df["IES"])
+
+    @staticmethod
+    def _cargar_nombres(path):
+        path = Path(path)
+        if not path.exists():
+            return {}
+        n = pd.read_csv(path, dtype=str)
+        return dict(zip(n["codigo"].str.strip(), n["nombre"].str.strip()))
 
     def filtrar(self, departamento="", caracter="", nivel=""):
         df = self.df

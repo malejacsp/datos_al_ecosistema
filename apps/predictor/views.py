@@ -14,6 +14,11 @@ from .services_ranking import BADGE_NIVEL, COLOR_NIVEL, RankingService
 _RISK_HEX = {'bajo': '#198754', 'medio': '#fd7e14', 'alto': '#dc3545'}
 
 
+def _truncar(texto, n=34):
+    texto = str(texto)
+    return texto if len(texto) <= n else texto[:n - 1] + '…'
+
+
 class IndexView(View):
     template_name = 'predictor/index.html'
 
@@ -98,15 +103,19 @@ class RankingView(View):
         agg = service.agregar_por_departamento(df)
 
         tabla = [{
-            'ies': r['IES'], 'departamento': r['DEPARTAMENTO'], 'municipio': r['MUNICIPIO'],
+            'ies': r['IES'], 'nombre': r['nombre_ies'],
+            'departamento': r['DEPARTAMENTO'], 'municipio': r['MUNICIPIO'],
             'caracter': r['CARACTER'], 'tasa_ultima': r['tasa_ultima'],
             'pred_t1': r['pred_t1'], 'pred_t2': r['pred_t2'], 'tendencia': r['tendencia'],
             'nivel': r['nivel_riesgo'], 'badge': BADGE_NIVEL.get(r['nivel_riesgo'], 'secondary'),
             'en_aumento': bool(r['en_aumento']),
         } for _, r in df.iterrows()]
 
+        nombres_top = top['nombre_ies'].tolist()
         top_chart = {
-            'labels': top['IES'].astype(str).tolist(),
+            'labels': [_truncar(n, 34) for n in nombres_top],  # etiquetas del eje
+            'full': nombres_top,                               # nombre completo (tooltip)
+            'codigos': top['IES'].astype(str).tolist(),
             'values': [round(float(v), 2) for v in top['pred_t1'].tolist()],
             'colors': [COLOR_NIVEL.get(n, '#6c757d') for n in top['nivel_riesgo'].tolist()],
         }

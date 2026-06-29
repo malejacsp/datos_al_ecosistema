@@ -134,7 +134,7 @@
     <table class="table table-sm table-hover align-middle mb-0">
       <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
         <tr>
-          <th>#</th><th>IES</th><th>Departamento</th><th>Municipio</th><th>Carácter</th>
+          <th>#</th><th>Institución</th><th>Departamento</th><th>Municipio</th><th>Carácter</th>
           <th class="text-end">Tasa últ.</th><th class="text-end">Pred t+1</th>
           <th class="text-end">Pred t+2</th><th class="text-end">Tendencia</th><th>Riesgo</th>
         </tr>
@@ -143,7 +143,10 @@
         {% for f in tabla %}
         <tr>
           <td class="text-muted">{{ forloop.counter }}</td>
-          <td class="fw-semibold">{{ f.ies }}</td>
+          <td>
+            <div class="fw-semibold">{{ f.nombre }}</div>
+            <div class="text-muted small">cód. {{ f.ies }}</div>
+          </td>
           <td>{{ f.departamento|title }}</td>
           <td>{{ f.municipio|title }}</td>
           <td class="small">{{ f.caracter }}</td>
@@ -190,7 +193,9 @@
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false },
-                 tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x.toFixed(1)}%` } } },
+                 tooltip: { callbacks: {
+                   title: items => topData.full[items[0].dataIndex] + ' (cód. ' + topData.codigos[items[0].dataIndex] + ')',
+                   label: ctx => ` ${ctx.parsed.x.toFixed(1)}%` } } },
       scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
     }
   });
