@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from django.conf import settings
@@ -60,7 +59,9 @@ class ResultadoView(View):
             values.append(prediccion.tasa_predicha_t2)
             colors.append('#adb5bd')
 
-        chart_data = json.dumps({'labels': labels, 'values': values, 'colors': colors})
+        # Se pasa el dict tal cual; json_script lo serializa UNA vez en el template
+        # (pasar un json.dumps aqui produciria doble serializacion -> grafico vacio).
+        chart_data = {'labels': labels, 'values': values, 'colors': colors}
 
         return render(request, self.template_name, {
             'prediccion': prediccion,

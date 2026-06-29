@@ -1,3 +1,6 @@
+import json
+import re
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -49,3 +52,20 @@ class ViewsTest(TestCase):
     def test_historial_get_200(self):
         r = self.client.get(reverse("predictor:historial"))
         assert r.status_code == 200
+
+    def test_resultado_chart_data_no_doble_serializado(self):
+        # Regresion: chart_data debe llegar como dict (json_script lo serializa una vez).
+        # Si fuera un json.dumps(...) string, json_script lo doble-serializaria y el
+        # grafico saldria vacio (raw.labels = undefined en el cliente).
+        self.client.post(reverse("predictor:index"), _valid_data())
+        pk = Prediccion.objects.first().pk
+        r = self.client.get(reverse("predictor:resultado", args=[pk]))
+        assert isinstance(r.context["chart_data"], dict)
+
+        html = r.content.decode("utf-8", "ignore")
+        m = re.search(r'<script id="chart-data"[^>]*>(.*?)</script>', html, re.S)
+        assert m, "no se encontro el json_script del grafico"
+        parsed = json.loads(m.group(1))
+        # debe ser un OBJETO (dict), no un string doblemente serializado
+        assert isinstance(parsed, dict)
+        assert "labels" in parsed and "values" in parsed
