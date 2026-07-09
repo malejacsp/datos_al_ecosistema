@@ -1,0 +1,3 @@
+# Los scripts de shell deben tener finales de linea LF para correr en Linux/Render.
+# (Con CRLF de Windows fallan con "bad interpreter: /usr/bin/env bash^M".)
+*.sh text eol=lf
