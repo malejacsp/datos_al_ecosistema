@@ -1,0 +1,32 @@
+# Blueprint de Render para el Observatorio de Desercion (Datos al Ecosistema 2026).
+# Crea automaticamente: 1 servicio web Django (gunicorn + WhiteNoise) + 1 base de
+# datos PostgreSQL, ambos en plan gratuito. Al conectar el repo, Render lee este
+# archivo y provisiona todo. La SECRET_KEY se genera sola; DATABASE_URL se enlaza
+# a la base de datos automaticamente.
+
+databases:
+  - name: datos-ecosistema-db
+    plan: free
+    databaseName: datos_ecosistema
+    user: datos_ecosistema
+
+services:
+  - type: web
+    name: datos-al-ecosistema
+    runtime: python
+    plan: free
+    region: oregon
+    branch: feat/deploy-render
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: datos-ecosistema-db
+          property: connectionString
