@@ -1,0 +1,307 @@
+{% extends "predictor/base.html" %}
+{% block title %}Contexto SNIES — Análisis socioeconómico{% endblock %}
+{% block nav_contexto %}active{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+
+    <h3 class="mb-1">📊 Contexto socioeconómico — SNIES/MEN</h3>
+    <p class="text-muted mb-4">
+      Análisis complementario al modelo de predicción basado en datos SNIES exportados del MEN
+      (período acumulado 1998–2024). Estas variables no forman parte del dataset de entrenamiento
+      del modelo — son contexto de negocio para orientar la intervención.
+    </p>
+
+    <!-- ── SECCIÓN 1: ICETEX ──────────────────────────────────────────── -->
+    {% if icetex_data %}
+    <div class="card mb-5 border-start border-primary border-3">
+      <div class="card-header bg-white py-3">
+        <h5 class="mb-0">1. Financiación ICETEX y deserción estudiantil</h5>
+      </div>
+      <div class="card-body">
+        <p class="mb-4">
+          El acceso a créditos ICETEX es la variable con la relación <strong>más clara y consistente</strong>
+          con la deserción de los tres factores analizados. Los estudiantes <em>sin ningún crédito</em>
+          presentan una tasa de deserción de <strong>~13 %</strong>, mientras que quienes acumulan
+          <em>más de 7 créditos académicos</em> bajan a <strong>~2 %</strong> — una diferencia sostenida
+          a lo largo de todo el período histórico.
+        </p>
+        <div class="row g-4 align-items-stretch">
+          <div class="col-md-7">
+            <div class="card h-100 bg-light border-0">
+              <div class="card-body d-flex flex-column">
+                <p class="text-muted mb-2" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em">
+                  Créditos académicos (ACADE) vs. tasa de deserción ponderada
+                </p>
+                <div class="flex-grow-1" style="position:relative;min-height:200px;">
+                  <canvas id="chartAcade"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-5">
+            <div class="card h-100 bg-light border-0">
+              <div class="card-body d-flex flex-column">
+                <p class="text-muted mb-2" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em">
+                  Con vs. sin algún crédito ICETEX
+                </p>
+                <div class="flex-grow-1" style="position:relative;min-height:200px;">
+                  <canvas id="chartCredito"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">
+          Tasa = <code>sum(DESERTORES) / sum(MATRICULADOS)</code> ponderado por matriculados.
+          Se excluye la categoría «Sin Información» de ACADE. Fuente: SNIES/MEN.
+        </p>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+      No se encontró <code>csv/icetex.csv</code>. Verifica que los archivos CSV estén presentes en el branch.
+    </div>
+    {% endif %}
+
+    <!-- ── SECCIÓN 2: NIVEL DE FORMACIÓN ─────────────────────────────── -->
+    {% if nivel_data %}
+    <div class="card mb-5 border-start border-success border-3">
+      <div class="card-header bg-white py-3">
+        <h5 class="mb-0">2. Tasa de deserción por nivel de formación y sexo</h5>
+      </div>
+      <div class="card-body">
+        <p class="mb-4">
+          El nivel de formación es la <strong>segunda variable más diferenciadora</strong>: la
+          <em>Formación Técnica Profesional</em> supera el 25 % de deserción, mientras la formación
+          <em>Universitaria</em> se mantiene cerca del 10 %. La brecha entre los dos extremos supera
+          15 puntos porcentuales. En todos los niveles, los hombres presentan una tasa ligeramente
+          mayor que las mujeres.
+        </p>
+        <div style="position:relative;height:280px;">
+          <canvas id="chartNivel"></canvas>
+        </div>
+        <p class="text-muted small mt-3 mb-0">
+          Se excluyen «Especialización» y «Sin Información» por volumen reducido.
+          Tasa ponderada por matriculados. Fuente: SNIES/MEN.
+        </p>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── SECCIÓN 3: ESTRATO E INGRESO ──────────────────────────────── -->
+    {% if socioeco_data %}
+    <div class="card mb-5 border-start border-warning border-3">
+      <div class="card-header bg-white py-3">
+        <h5 class="mb-0">3. Factores socioeconómicos: estrato e ingreso familiar</h5>
+      </div>
+      <div class="card-body">
+        <p class="mb-4">
+          Tanto el estrato como el ingreso familiar muestran una relación real — aunque moderada —
+          con la deserción: los grupos de menor estrato/ingreso presentan tasas ~4–5 puntos porcentuales
+          más altas que los de mayor estrato/ingreso. La relación va en la dirección esperada, pero su
+          magnitud es considerablemente menor que la del acceso a financiación ICETEX o el nivel de
+          formación.
+        </p>
+
+        <p class="text-muted mb-2" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em">
+          Tasa de deserción ponderada por estrato socioeconómico
+        </p>
+        <div style="position:relative;height:260px;" class="mb-5">
+          <canvas id="chartEstrato"></canvas>
+        </div>
+
+        <p class="text-muted mb-2" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em">
+          Tasa de deserción ponderada por ingreso familiar (de mayor a menor tasa)
+        </p>
+        <div style="position:relative;" id="chartIngresoContainer" class="mb-3">
+          <canvas id="chartIngreso"></canvas>
+        </div>
+
+        <p class="text-muted small mb-0">
+          Se excluye la categoría «Sin Información» en ambas variables.
+          Tasa ponderada por matriculados. Fuente: SNIES/MEN.
+        </p>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% if icetex_data %}{{ icetex_data|json_script:"icetex-data" }}{% endif %}
+{% if nivel_data %}{{ nivel_data|json_script:"nivel-data" }}{% endif %}
+{% if socioeco_data %}{{ socioeco_data|json_script:"socioeco-data" }}{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const AZUL  = 'rgba(13, 110, 253, 0.78)';
+  const ROSA  = 'rgba(214, 51, 132, 0.78)';
+
+  function colorPorTasa(v) {
+    if (v >= 12) return 'rgba(220, 53, 69, 0.82)';
+    if (v >= 7)  return 'rgba(253, 126, 20, 0.82)';
+    if (v >= 4)  return 'rgba(25, 135, 84, 0.65)';
+    return 'rgba(25, 135, 84, 0.90)';
+  }
+
+  function tooltipPct(axis) {
+    return {
+      callbacks: {
+        label: ctx => ` ${ctx.dataset.label || ''}: ${(axis === 'y' ? ctx.parsed.y : ctx.parsed.x).toFixed(2)} %`,
+      },
+    };
+  }
+
+  // ── Sección 1: ICETEX ─────────────────────────────────────────────
+  const icetexEl = document.getElementById('icetex-data');
+  if (icetexEl) {
+    const raw = JSON.parse(icetexEl.textContent);
+
+    new Chart(document.getElementById('chartAcade'), {
+      type: 'bar',
+      data: {
+        labels: raw.acade.labels,
+        datasets: [{
+          label: 'Tasa (%)',
+          data: raw.acade.values,
+          backgroundColor: raw.acade.values.map(colorPorTasa),
+          borderRadius: 5,
+        }],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tooltipPct('x') },
+        scales: {
+          x: {
+            title: { display: true, text: 'Tasa de deserción (%)' },
+            max: Math.ceil(Math.max(...raw.acade.values) + 3),
+            grid: { color: 'rgba(0,0,0,.06)' },
+          },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+
+    new Chart(document.getElementById('chartCredito'), {
+      type: 'bar',
+      data: {
+        labels: raw.credito.labels,
+        datasets: [{
+          label: 'Tasa (%)',
+          data: raw.credito.values,
+          backgroundColor: raw.credito.values.map(colorPorTasa),
+          borderRadius: 5,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tooltipPct('y') },
+        scales: {
+          y: {
+            title: { display: true, text: 'Tasa de deserción (%)' },
+            max: Math.ceil(Math.max(...raw.credito.values) + 3),
+            grid: { color: 'rgba(0,0,0,.06)' },
+          },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  // ── Sección 2: Nivel de Formación ─────────────────────────────────
+  const nivelEl = document.getElementById('nivel-data');
+  if (nivelEl) {
+    const nivel = JSON.parse(nivelEl.textContent);
+    new Chart(document.getElementById('chartNivel'), {
+      type: 'bar',
+      data: {
+        labels: nivel.labels,
+        datasets: [
+          { label: 'Hombre', data: nivel.hombre, backgroundColor: AZUL, borderRadius: 4 },
+          { label: 'Mujer',  data: nivel.mujer,  backgroundColor: ROSA, borderRadius: 4 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' }, tooltip: tooltipPct('y') },
+        scales: {
+          y: {
+            title: { display: true, text: 'Tasa de deserción (%)' },
+            max: Math.ceil(Math.max(...nivel.hombre, ...nivel.mujer) + 4),
+            grid: { color: 'rgba(0,0,0,.06)' },
+          },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  // ── Sección 3: Estrato e Ingreso ───────────────────────────────────
+  const socioEl = document.getElementById('socioeco-data');
+  if (socioEl) {
+    const s = JSON.parse(socioEl.textContent);
+
+    new Chart(document.getElementById('chartEstrato'), {
+      type: 'bar',
+      data: {
+        labels: s.estrato.labels,
+        datasets: [
+          { label: 'Hombre', data: s.estrato.hombre, backgroundColor: AZUL, borderRadius: 4 },
+          { label: 'Mujer',  data: s.estrato.mujer,  backgroundColor: ROSA, borderRadius: 4 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' }, tooltip: tooltipPct('y') },
+        scales: {
+          y: {
+            title: { display: true, text: 'Tasa (%)' },
+            max: Math.ceil(Math.max(...s.estrato.hombre, ...s.estrato.mujer) + 3),
+            grid: { color: 'rgba(0,0,0,.06)' },
+          },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+
+    // Altura dinámica para ingreso (muchas categorías)
+    const ingresoN = s.ingreso.labels.length;
+    document.getElementById('chartIngresoContainer').style.height = (ingresoN * 52 + 70) + 'px';
+
+    new Chart(document.getElementById('chartIngreso'), {
+      type: 'bar',
+      data: {
+        labels: s.ingreso.labels,
+        datasets: [
+          { label: 'Hombre', data: s.ingreso.hombre, backgroundColor: AZUL, borderRadius: 4 },
+          { label: 'Mujer',  data: s.ingreso.mujer,  backgroundColor: ROSA, borderRadius: 4 },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' }, tooltip: tooltipPct('x') },
+        scales: {
+          x: {
+            title: { display: true, text: 'Tasa (%)' },
+            max: Math.ceil(Math.max(...s.ingreso.hombre, ...s.ingreso.mujer) + 3),
+            grid: { color: 'rgba(0,0,0,.06)' },
+          },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+  }
+})();
+</script>
+{% endblock %}

@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 from django.conf import settings
 from django.contrib import messages
 from django.http import FileResponse, Http404
@@ -17,6 +19,78 @@ from .services_explicacion import explicar_ies
 from .services_ranking import BADGE_NIVEL, COLOR_NIVEL, RankingService
 
 _RISK_HEX = {'bajo': '#198754', 'medio': '#fd7e14', 'alto': '#dc3545'}
+
+_CSV_DIR = Path(settings.BASE_DIR) / 'csv'
+
+
+def _tasa_ponderada(df, group_cols):
+    agg = df.groupby(group_cols).agg(
+        DESERTORES=('DESERTORES', 'sum'),
+        MATRICULADOS=('MATRICULADOS', 'sum'),
+    ).reset_index()
+    agg['tasa'] = np.where(
+        agg['MATRICULADOS'] > 0,
+        (agg['DESERTORES'] / agg['MATRICULADOS'] * 100).clip(0, 100).round(2),
+        np.nan,
+    )
+    return agg.dropna(subset=['tasa'])
+
+
+def _label_acade(raw):
+    if '1 a 3' in raw: return '1 a 3'
+    if '4 a 6' in raw: return '4 a 6'
+    if 'de 7' in raw: return 'Más de 7'
+    return raw
+
+
+def _label_nivel(raw):
+    up = raw.upper()
+    if 'TECNICA PROFESIONAL' in up or 'TÉCNICA PROFESIONAL' in up:
+        return 'Técnica Profesional'
+    if 'TECNOLOG' in up:
+        return 'Tecnológica'
+    if 'UNIVERSIT' in up:
+        return 'Universitaria'
+    return raw.title()
+
+
+def _datos_icetex():
+    try:
+        df = pd.read_csv(_CSV_DIR / 'icetex.csv', sep=';', encoding='utf-8-sig')
+    except FileNotFoundError:
+        return None
+    stay = ['ACADE', 'FINAN', 'CI_RECI', 'TIPO']
+    melt_cols = [c for c in df.columns if c not in stay]
+    long = df.melt(id_vars=stay, value_vars=melt_cols, var_name='periodo', value_name='valor')
+    pivot = long.pivot_table(
+        index=['ACADE', 'FINAN', 'CI_RECI', 'periodo'],
+        columns='TIPO', values='valor',
+        aggfunc=lambda x: x.sum(min_count=1),
+    ).reset_index()
+    pivot['recibio_credito'] = np.where(
+        (pivot['ACADE'] == 'Ninguno') & (pivot['FINAN'] == 'Ninguno'),
+        'Sin crédito ICETEX',
+        'Con algún crédito ICETEX',
+    )
+    agg_acade = _tasa_ponderada(pivot, ['ACADE'])
+    agg_acade = (
+        agg_acade[~agg_acade['ACADE'].str.lower().str.startswith('sin')]
+        .sort_values('tasa', ascending=False)
+    )
+    agg_credito = (
+        _tasa_ponderada(pivot, ['recibio_credito'])
+        .sort_values('tasa', ascending=False)
+    )
+    return {
+        'acade': {
+            'labels': [_label_acade(v) for v in agg_acade['ACADE'].tolist()],
+            'values': agg_acade['tasa'].tolist(),
+        },
+        'credito': {
+            'labels': agg_credito['recibio_credito'].tolist(),
+            'values': agg_credito['tasa'].tolist(),
+        },
+    }
 
 
 class IndexView(View):
@@ -170,6 +244,99 @@ class MetodologiaView(View):
             with open(path, encoding='utf-8') as f:
                 metrics = json.load(f)
         return render(request, self.template_name, {'m': metrics})
+
+
+def _datos_nivel_formacion():
+    try:
+        df = pd.read_csv(_CSV_DIR / 'sex_programa.csv', sep=';', encoding='utf-8-sig')
+    except FileNotFoundError:
+        return None
+    df = df[~df['SEXO'].str.lower().str.startswith('sin')]
+    stay = ['SEXO', 'NUCLEO', 'NIVEL_FORMACION', 'TIPO']
+    melt_cols = [c for c in df.columns if c not in stay]
+    long = df.melt(id_vars=stay, value_vars=melt_cols, var_name='periodo', value_name='valor')
+    pivot = long.pivot_table(
+        index=['SEXO', 'NUCLEO', 'NIVEL_FORMACION', 'periodo'],
+        columns='TIPO', values='valor',
+        aggfunc=lambda x: x.sum(min_count=1),
+    ).reset_index()
+    agg = _tasa_ponderada(pivot, ['NIVEL_FORMACION', 'SEXO'])
+    keep = agg['NIVEL_FORMACION'].str.upper().str.contains(
+        r'UNIVERSIT|TECNOLOG|TECNICA PROFESIONAL|T.CNICA PROFESIONAL', regex=True
+    )
+    agg = agg[keep].copy()
+    agg['label'] = agg['NIVEL_FORMACION'].apply(_label_nivel)
+    agg = (
+        agg.groupby(['label', 'SEXO'], as_index=False)
+        .agg(DESERTORES=('DESERTORES', 'sum'), MATRICULADOS=('MATRICULADOS', 'sum'))
+    )
+    agg['tasa'] = (agg['DESERTORES'] / agg['MATRICULADOS'] * 100).clip(0, 100).round(2)
+    orden = ['Técnica Profesional', 'Tecnológica', 'Universitaria']
+    h = agg[agg['SEXO'] == 'Hombre'].set_index('label')['tasa']
+    m = agg[agg['SEXO'] == 'Mujer'].set_index('label')['tasa']
+    return {
+        'labels': orden,
+        'hombre': [float(h.get(l, 0)) for l in orden],
+        'mujer': [float(m.get(l, 0)) for l in orden],
+    }
+
+
+def _datos_estrato_ingreso():
+    try:
+        df = pd.read_csv(_CSV_DIR / 'sex_ing_nopersonas.csv', sep=';', encoding='utf-8-sig')
+    except FileNotFoundError:
+        return None
+    df = df[~df['SEXO'].str.lower().str.startswith('sin')]
+    stay = ['SEXO', 'INGRESO_FAMILIA', 'NUMERO_PERSONAS_FAMILIA', 'ESTRATO', 'TIPO']
+    melt_cols = [c for c in df.columns if c not in stay]
+    long = df.melt(id_vars=stay, value_vars=melt_cols, var_name='periodo', value_name='valor')
+    pivot = long.pivot_table(
+        index=['SEXO', 'INGRESO_FAMILIA', 'NUMERO_PERSONAS_FAMILIA', 'ESTRATO', 'periodo'],
+        columns='TIPO', values='valor',
+        aggfunc=lambda x: x.sum(min_count=1),
+    ).reset_index()
+
+    # --- ESTRATO ---
+    agg_e = _tasa_ponderada(pivot, ['ESTRATO', 'SEXO'])
+    agg_e = agg_e[~agg_e['ESTRATO'].str.lower().str.startswith('sin')].copy()
+    agg_e['_n'] = pd.to_numeric(agg_e['ESTRATO'].str.extract(r'(\d+)')[0], errors='coerce')
+    agg_e = agg_e.sort_values('_n')
+    estratos = agg_e['ESTRATO'].drop_duplicates().tolist()
+    h_e = agg_e[agg_e['SEXO'] == 'Hombre'].set_index('ESTRATO')['tasa']
+    m_e = agg_e[agg_e['SEXO'] == 'Mujer'].set_index('ESTRATO')['tasa']
+
+    # --- INGRESO ---
+    agg_i = _tasa_ponderada(pivot, ['INGRESO_FAMILIA', 'SEXO'])
+    agg_i = agg_i[~agg_i['INGRESO_FAMILIA'].str.lower().str.startswith('sin')].copy()
+    avg_i = agg_i.groupby('INGRESO_FAMILIA')['tasa'].mean().sort_values(ascending=False)
+    ingresos = avg_i.index.tolist()
+    h_i = agg_i[agg_i['SEXO'] == 'Hombre'].set_index('INGRESO_FAMILIA')['tasa']
+    m_i = agg_i[agg_i['SEXO'] == 'Mujer'].set_index('INGRESO_FAMILIA')['tasa']
+
+    return {
+        'estrato': {
+            'labels': estratos,
+            'hombre': [float(h_e.get(e, 0)) for e in estratos],
+            'mujer': [float(m_e.get(e, 0)) for e in estratos],
+        },
+        'ingreso': {
+            'labels': ingresos,
+            'hombre': [float(h_i.get(i, 0)) for i in ingresos],
+            'mujer': [float(m_i.get(i, 0)) for i in ingresos],
+        },
+    }
+
+
+class ContextoView(View):
+    """Análisis socioeconómico complementario — datos SNIES/MEN no conectados al modelo."""
+    template_name = 'predictor/contexto.html'
+
+    def get(self, request):
+        return render(request, self.template_name, {
+            'icetex_data': _datos_icetex(),
+            'nivel_data': _datos_nivel_formacion(),
+            'socioeco_data': _datos_estrato_ingreso(),
+        })
 
 
 class DetalleIESView(View):
